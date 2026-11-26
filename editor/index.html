@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP Paris Research Infrastructures – My records</title>
+<style>
+/* Fonts served with the page (SIL Open Font License): no call to Google */
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(archivo-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Archivo';font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Crimson Pro';font-style:normal;font-display:swap;font-weight:200 900;src:url(crimson-pro-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Crimson Pro';font-style:normal;font-display:swap;font-weight:200 900;src:url(crimson-pro-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#EBEEF3; --ink:#1D1D1B; --ink-2:#3D4148; --muted:#5D626B;
+  --line:#DCE0E6; --line-2:#C3C9D2;
+  --accent:#286EE6; --accent-ink:#1A58C2; --on-accent:#FFFFFF; --accent-wash:#E4EDFC;
+  --red:#E60050; --red-wash:#FCE3EC; --yellow:#F0B441; --yellow-wash:#FBEBC9; --ok:#4E7A12; --ok-wash:#E6F0D8;
+  --shadow:0 18px 50px rgba(17,22,31,.18); --radius:6px;
+  --serif:'Crimson Pro',Georgia,serif; --sans:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#111316; --surface:#1A1D22; --surface-2:#23272E; --ink:#F1F2F4; --ink-2:#CDD1D8; --muted:#A0A6B0;
+  --line:#2E333B; --line-2:#3E454F;
+  --accent:#6C9DF2; --accent-ink:#8DB4F7; --on-accent:#0B1220; --accent-wash:#1B2944;
+  --red:#FF5C93; --red-wash:#3A1824; --yellow:#F0B441; --yellow-wash:#3B3018; --ok:#A9D36A; --ok-wash:#25301A;
+  --shadow:0 18px 50px rgba(0,0,0,.55); color-scheme:dark } }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);font-size:14px;line-height:1.45;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent-ink)}
+.top{display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand b{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.2px}
+.brand span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand i{display:inline-block;width:10px;height:10px;background:var(--red);transform:translateY(-2px)}
+.top .grow{flex:1}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.pill.ok{background:var(--ok-wash);color:var(--ok)} .pill.warn{background:var(--yellow-wash);color:var(--ink)} .pill.err{background:var(--red-wash);color:var(--red)}
+.demo{display:flex;align-items:center;gap:8px;padding:8px 20px;background:var(--yellow-wash);border-bottom:1px solid var(--line);font-size:13px}
+.demo select{max-width:340px;padding:3px 6px;border:1px solid var(--line-2);border-radius:4px;background:var(--surface)}
+.app{display:grid;grid-template-columns:290px 1fr;height:calc(100% - 52px)}
+.app.has-demo{height:calc(100% - 52px - 38px)}
+.side{border-right:1px solid var(--line);background:var(--surface);overflow:auto;padding:14px 12px 24px}
+.side h2{font-family:var(--serif);font-weight:600;font-size:18px;margin:2px 6px 10px}
+.infra-item{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:var(--radius);padding:9px 10px;margin-bottom:2px}
+.infra-item:hover{background:var(--surface-2)}
+.infra-item.sel{background:var(--accent-wash);border-color:var(--accent)}
+.infra-item .n{font-weight:600;display:block}
+.infra-item .s{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:2px}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:600;text-align:center;line-height:18px;background:var(--yellow);color:#1D1D1B}
+.badge.zero{background:var(--ok-wash);color:var(--ok)}
+.side .req-new{margin:14px 6px 0;width:calc(100% - 12px)}
+.side .help{margin:18px 6px 0;font-size:12.5px;color:var(--muted)}
+.side .help ol{padding-left:18px;margin:6px 0}
+main{overflow:auto;position:relative}
+.wrap{max-width:980px;margin:0 auto;padding:18px 24px 120px}
+.rec-head h1{font-family:var(--serif);font-weight:600;font-size:28px;line-height:1.15;margin:4px 0 6px}
+.rec-head .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:16px 0 18px}
+.tabs button{border:0;background:none;padding:9px 14px;border-bottom:3px solid transparent;color:var(--ink-2);font-weight:500}
+.tabs button.sel{border-bottom-color:var(--accent);color:var(--ink);font-weight:650}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:var(--radius);padding:7px 13px;font-weight:550}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-ink)}
+.btn.small{padding:3px 9px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.link{border:0;background:none;color:var(--accent-ink);padding:0;text-decoration:underline;font-size:inherit}
+.todo{border:1px solid var(--yellow);background:var(--yellow-wash);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px}
+.todo.done{border-color:var(--ok);background:var(--ok-wash)}
+.todo h3{margin:0 0 6px;font-size:14px}
+.todo ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.todo li button{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.todo li button:hover{border-color:var(--accent)}
+.todo li.fixed button{text-decoration:line-through;color:var(--muted)}
+.todo .cur{margin-top:8px;font-size:12px;color:var(--muted)}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0}
+.jump button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.jump button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--yellow);margin-left:6px;vertical-align:1px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:4px 18px 16px;margin-bottom:14px;scroll-margin-top:50px}
+.sec h2{font-family:var(--serif);font-weight:600;font-size:20px;margin:12px 0 4px}
+.sec .sub{color:var(--muted);font-size:12.5px;margin:0 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+.f{padding:10px 0 4px;min-width:0}
+.f.wide{grid-column:1/-1}
+.f label.l{display:block;font-weight:600;margin-bottom:2px}
+.f .req{color:var(--red);margin-left:3px}
+.f .h{display:block;color:var(--muted);font-size:12.5px;margin-bottom:6px}
+.f input[type=text],.f input[type=number],.f input[type=date],.f select,.f textarea{width:100%;padding:7px 9px;border:1px solid var(--line-2);border-radius:5px;background:var(--surface)}
+.f textarea{min-height:76px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus,.pick input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.f.changed input,.f.changed select,.f.changed textarea,.f.changed .chips,.f.changed .pickbox{border-color:var(--accent);background:var(--accent-wash)}
+.f.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%{background:var(--yellow-wash)}100%{background:transparent}}
+.f .ro{padding:7px 9px;border:1px dashed var(--line-2);border-radius:5px;color:var(--ink-2);background:var(--surface-2);white-space:pre-wrap;min-height:34px}
+.f .ro small{color:var(--muted)}
+.f .msg{font-size:12.5px;margin-top:4px}
+.f .msg.warn{color:#9A6400} .f .msg.err{color:var(--red)}
+@media (prefers-color-scheme: dark){ .f .msg.warn{color:var(--yellow)} }
+.f .unit{color:var(--muted);font-size:12.5px;margin-left:6px}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0}
+.switch input{width:36px;height:20px;appearance:none;background:var(--line-2);border-radius:999px;position:relative;cursor:pointer;margin:0;transition:.15s}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.switch input:checked{background:var(--accent)} .switch input:checked::after{left:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--line-2);border-radius:5px;min-height:38px;background:var(--surface)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px}
+.chip.main{background:var(--accent-wash);border-color:var(--accent)}
+.chip .tag{font-size:10.5px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.4px}
+.chip button{border:0;background:none;padding:0 5px;color:var(--muted);font-size:14px;line-height:1}
+.chip button:hover{color:var(--ink)}
+.choice{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:3px 11px;font-size:13px}
+.choice.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pick{position:relative;margin-top:6px}
+.pick input{width:100%;padding:7px 9px;border:1px solid var(--line-2);border-radius:5px;background:var(--surface)}
+.pickbox{border:1px solid var(--line-2);border-radius:5px;background:var(--surface);padding:0 6px 6px}
+.pickbox .chips{border:0;padding:6px 0 0;min-height:0;background:none}
+.pick .list{position:absolute;left:0;right:0;top:100%;z-index:20;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line-2);border-radius:5px;box-shadow:var(--shadow);margin-top:2px}
+.pick .opt{padding:6px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.pick .opt small{color:var(--muted)}
+.pick .opt.act,.pick .opt:hover{background:var(--accent-wash)}
+.pick .none{padding:8px 10px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line)}
+.savebar{position:fixed;left:290px;right:0;bottom:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.06);transform:translateY(110%);transition:transform .18s}
+.savebar.show{transform:none}
+.savebar .grow{flex:1}
+.cols{display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start}
+.eq-list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:sticky;top:8px}
+.eq-list .search{padding:8px;border-bottom:1px solid var(--line)}
+.eq-list .search input{width:100%;padding:6px 8px;border:1px solid var(--line-2);border-radius:5px;background:var(--surface)}
+.eq-list .items{max-height:60vh;overflow:auto}
+.eq-item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 10px}
+.eq-item:hover{background:var(--surface-2)} .eq-item.sel{background:var(--accent-wash)}
+.eq-item .n{font-weight:600;display:block} .eq-item .s{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.eq-item.off .n{color:var(--muted);text-decoration:line-through}
+.eq-list .foot{padding:8px}
+table.t{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+table.t th,table.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);background:var(--surface-2)}
+table.t tr:last-child td{border-bottom:0}
+.block{margin-bottom:22px}
+.block h2{font-family:var(--serif);font-weight:600;font-size:20px;margin:0 0 4px}
+.block .sub{color:var(--muted);font-size:12.5px;margin:0 0 8px}
+.st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2)}
+.st.Received{background:var(--yellow-wash)} .st.Done{background:var(--ok-wash);color:var(--ok)} .st.Rejected{background:var(--red-wash);color:var(--red)}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+dialog{border:0;border-radius:10px;padding:0;box-shadow:var(--shadow);background:var(--surface);color:var(--ink);width:min(560px,94vw)}
+dialog::backdrop{background:rgba(10,14,20,.45)}
+dialog form{padding:18px 20px}
+dialog h2{font-family:var(--serif);font-weight:600;font-size:22px;margin:0 0 4px}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.toast{position:fixed;right:18px;bottom:70px;z-index:50;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;box-shadow:var(--shadow);max-width:420px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--red);color:#fff}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr;height:auto}
+  .side{border-right:0;border-bottom:1px solid var(--line);max-height:220px}
+  .savebar{left:0}
+  .grid,.cols{grid-template-columns:1fr}
+  .eq-list{position:static}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i><b>IP Paris</b><span>Research infrastructure database · My records</span></div>
+  <div class="grow"></div>
+  <span id="conn" class="pill">Loading…</span>
+</header>
+<div id="demo" class="demo" hidden>
+  <b>Demo</b><span id="demo-note"></span><span class="grow" style="flex:1"></span>
+  <label for="demo-user">Viewing as</label><select id="demo-user"></select>
+</div>
+<div class="app" id="app">
+  <aside class="side">
+    <h2>My infrastructures</h2>
+    <div id="infra-list"></div>
+    <button class="btn req-new" id="req-infra">+ Request a new infrastructure</button>
+    <div class="help">
+      <b>How it works</b>
+      <ol>
+        <li>Work through the <b>To do</b> list of each record.</li>
+        <li>Choose from the lists. Something missing? Use <b>Request</b>.</li>
+        <li>Put the main element first (host laboratory, main site).</li>
+        <li>Never delete: set the status to <i>Decommissioned</i>.</li>
+        <li>When everything is checked, click <b>Confirm today</b>.</li>
+      </ol>
+    </div>
+  </aside>
+  <main id="main"><div class="wrap" id="view"><p class="empty">Loading your records…</p></div></main>
+</div>
+<div class="savebar" id="savebar">
+  <span id="save-count"></span><span id="save-warn" class="pill warn" hidden></span>
+  <span class="grow"></span>
+  <button class="btn" id="discard">Discard</button>
+  <button class="btn primary" id="save">Save changes</button>
+</div>
+<dialog id="req-dialog">
+  <form method="dialog" id="req-form">
+    <h2>New request</h2>
+    <p class="sub" style="color:var(--muted);margin:0 0 10px">The database team creates or changes the record, attaches it to your infrastructure, and it appears here. You can follow the request in the Requests tab.</p>
+    <div class="f"><label class="l" for="rq-type">What is it about?</label><select id="rq-type"></select></div>
+    <div class="f"><label class="l">For the infrastructure</label><div class="ro" id="rq-infra"></div></div>
+    <div class="f"><label class="l" for="rq-details">Details<span class="req">*</span></label><span class="h" id="rq-hint"></span><textarea id="rq-details" rows="5"></textarea></div>
+    <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="rq-send" value="send">Send request</button></div>
+  </form>
+</dialog>
+<dialog id="ask-dialog">
+  <form method="dialog">
+    <h2 id="ask-title">Unsaved changes</h2>
+    <p id="ask-text" style="margin:6px 0 0"></p>
+    <div class="acts"><button class="btn" value="no" id="ask-no">Cancel</button><button class="btn primary" value="yes" id="ask-yes">OK</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script id="demo-data" type="application/json">{}</script>
+<script>
+"use strict";
+/* ---------------------------------------------------------------- configuration
+   What the editor shows. Everything else (types, lists, definitions) is read from the Grist document.
+   Columns hidden by the access rules simply do not come back from Grist and are not shown. */
+const TABLES = ["Infrastructures", "Equipment", "Research_Units", "Sites", "Networks", "ERC_Domains", "Organisations",
+  "Labels", "Contacts", "Contact_Roles", "Infrastructure_Organisations", "Infrastructure_Labels", "Requests"];
+const DISPLAY = { Sites: "name", Organisations: "acronym", ERC_Domains: "code", Labels: "code", Contacts: "full_name",
+  Research_Units: "acronym", Networks: "name", Infrastructures: "name", Equipment: "name" };
+const SUBLABEL = { Research_Units: "name", ERC_Domains: "label", Organisations: "name", Labels: "name", Sites: "campus", Networks: "acronym" };
+const LAYOUT = {
+  Infrastructures: [
+    { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "established_year", "visibility"] },
+    { id: "description", title: "Description", sub: "Public text of the catalogue: written for a reader outside the field.", fields: ["description", "keywords", "erc_domains"] },
+    { id: "links", title: "Laboratories, sites and networks", sub: "Main element first. Missing from a list? Click “Not in the list?” to ask for it.", fields: ["research_units", "sites", "networks"] },
+    { id: "access", title: "Access", fields: ["access_mode", "open_to_external", "industry_access", "pricing", "website", "reservation_url"] },
+    { id: "facts", title: "Key facts", fields: ["capex_keur", "opex_keur_year", "uniqueness", "key_technologies", "size_category"] },
+    { id: "funding", title: "Funding and outputs", fields: ["funding", "doi", "hal_collection", "acknowledgement_text"] },
+    { id: "visits", title: "Visits", sub: "Used to prepare visit programmes. Only capacity, demonstration and conditions are shown in the catalogue.", fields: ["visit_capacity", "visit_demo", "visit_disruption", "visit_conditions"] },
+    { id: "follow", title: "Follow-up", fields: ["remarks", "last_verification", "last_updated", "last_updated_by"] },
+  ],
+  Equipment: [
+    { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "visibility"] },
+    { id: "description", title: "Description", fields: ["description", "keywords", "erc_domains"] },
+    { id: "links", title: "Where and who", fields: ["infrastructures", "research_units", "site"] },
+    { id: "tech", title: "Technical details", fields: ["manufacturer", "model", "serial_number", "asset_code", "installation_date", "last_technical_update", "size_category"] },
+    { id: "funding", title: "Funding and outputs", fields: ["funding", "doi"] },
+    { id: "use", title: "Conditions of use", fields: ["notes"] },
+    { id: "follow", title: "Follow-up", fields: ["last_verification", "last_updated", "last_updated_by"] },
+  ],
+};
+const READONLY = {
+  Infrastructures: new Set(["type", "size_category", "remarks", "last_updated", "last_updated_by"]),
+  Equipment: new Set(["infrastructures", "size_category", "last_updated", "last_updated_by"]),
+};
+const READONLY_WHY = {
+  type: "Set by the database team.", size_category: "Set by the database team from cost, area and users per year.",
+  remarks: "Notes and questions of the database team.", infrastructures: "Changed by the database team: send a request.",
+};
+const REQUIRED = new Set(["name", "status"]);
+const LONG = new Set(["description", "access_mode", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "pricing"]);
+const WIDE = new Set(["description", "keywords", "erc_domains", "research_units", "sites", "networks", "access_mode",
+  "key_technologies", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "infrastructures", "pricing"]);
+const LABELS = {
+  name: "Name", acronym: "Acronym", type: "Type", status: "Status", established_year: "Year opened", visibility: "Visibility",
+  description: "Description", keywords: "Keywords", erc_domains: "ERC domains", research_units: "Laboratories",
+  sites: "Sites", networks: "Networks", access_mode: "Access conditions", open_to_external: "Open to users outside IP Paris",
+  industry_access: "Access for companies", pricing: "Pricing", website: "Website", reservation_url: "Booking or access request URL",
+  capex_keur: "Investment cost", opex_keur_year: "Yearly operating cost", uniqueness: "Uniqueness", key_technologies: "Key technologies",
+  size_category: "Size class", funding: "Funding", doi: "DOI", hal_collection: "HAL collection", acknowledgement_text: "Acknowledgement text",
+  visit_capacity: "Visit capacity", visit_demo: "Live demonstration possible", visit_disruption: "Disruption caused by a visit",
+  visit_conditions: "Visit conditions", remarks: "Remarks of the database team", last_verification: "Last confirmed",
+  last_updated: "Last change", last_updated_by: "Changed by", infrastructures: "Infrastructures", site: "Site",
+  manufacturer: "Manufacturer", model: "Model", serial_number: "Serial number", asset_code: "Inventory number",
+  installation_date: "Installation date", last_technical_update: "Last upgrade or major maintenance", notes: "Conditions of use and notes",
+};
+const UNITS = { capex_keur: "kEUR", opex_keur_year: "kEUR per year" };
+const REQ_HINTS = {
+  Contact: "Name, professional email and role (e.g. Technical responsible) of the person, or what to change or end.",
+  Equipment: "Name, manufacturer and model, where it stands and which laboratory operates it.",
+  Infrastructure: "Name, website, host laboratory and a few lines of description.",
+  Network: "Name and website of the network, and how your infrastructure takes part in it.",
+  Label: "Label, roadmap or certification (e.g. EquipEx, IR*), identifier, dates and a link to the official record.",
+  Site: "Building name and full address.", Laboratory: "Acronym, full name and website.",
+  Organisation: "Name and website of the organisation, and its role (supervising body, funder, partner).",
+  Other: "Describe your request.",
+};
+const PICK_REQUEST = { Sites: "Site", Research_Units: "Laboratory", Networks: "Network", Organisations: "Organisation", Labels: "Label", ERC_Domains: "Other" };
+
+/* ---------------------------------------------------------------- state */
+const S = { mode: null, T: {}, byId: {}, META: {}, infraId: null, tab: "infra", equipId: null, draft: {}, eqFilter: "", demo: null, user: null };
+const $ = (q, el = document) => el.querySelector(q);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue;
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "html") e.innerHTML = v; else e.setAttribute(k, v === true ? "" : v); }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e; };
+function toast(msg, err) { const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : ""); clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", err ? 7000 : 2600); }
+
+/* ---------------------------------------------------------------- values: Grist <-> editor */
+const baseType = t => (t || "Text").split(":")[0];
+const refTarget = t => (t || "").split(":")[1];
+function fromGrist(type, v) {
+  const b = baseType(type);
+  if (b === "RefList" || b === "ChoiceList") return Array.isArray(v) ? (v[0] === "L" ? v.slice(1) : v) : [];
+  if (b === "Ref") return v || 0;
+  if (b === "Date") { if (v == null || v === "" || typeof v !== "number") return ""; return new Date(v * 1000).toISOString().slice(0, 10); }
+  if (b === "DateTime") return typeof v === "number" ? v * 1000 : null;
+  if (b === "Bool") return !!v;
+  if (b === "Int" || b === "Numeric") return (v === null || v === undefined || v === "") ? null : v;
+  return v == null ? "" : v;
+}
+function toGrist(type, v) {
+  const b = baseType(type);
+  if (b === "RefList" || b === "ChoiceList") return v && v.length ? ["L", ...v] : null;
+  if (b === "Ref") return v || 0;
+  if (b === "Date") return v ? Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)) / 1000 : null;
+  if (b === "Int") return v === null || v === "" ? null : parseInt(v, 10);
+  if (b === "Numeric") return v === null || v === "" ? null : Number(v);
+  return v;
+}
+const isEmpty = v => v == null || v === "" || v === 0 || (Array.isArray(v) && !v.length);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmtDT = ms => ms ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+function colsToRows(table, data) {
+  const meta = S.META[table] || {};
+  const ids = data.id || [];
+  return ids.map((id, i) => { const r = { id };
+    for (const k of Object.keys(data)) if (k !== "id" && k !== "manualSort" && !k.startsWith("gristHelper")) r[k] = fromGrist((meta[k] || {}).type, data[k][i]);
+    return r; });
+}
+function index() { S.byId = {}; for (const t of TABLES) { S.byId[t] = new Map((S.T[t] || []).map(r => [r.id, r])); } }
+function label(table, id) { const r = S.byId[table] && S.byId[table].get(id); if (!r) return id ? "(not visible)" : ""; return r[DISPLAY[table]] || r.name || ("#" + id); }
+function helpText(table, col) {
+  let d = ((S.META[table] || {})[col] || {}).description || "";
+  d = d.replace(/^(\[[A-Z]+\])+\s*/, "").replace(/\.?\s*Values:.*$/s, "").replace(/\s*\(see definitions\)/g, "");
+  return d.replace(/^Computed:\s*/, "");
+}
+function choices(table, col) { return ((S.META[table] || {})[col] || {}).choices || []; }
+function colType(table, col) { return ((S.META[table] || {})[col] || {}).type || "Text"; }
+const hasCol = (table, col) => { const rows = S.T[table] || []; return (S.META[table] && S.META[table][col]) && (rows.length === 0 || col in rows[0]); };
+
+/* ---------------------------------------------------------------- data access: Grist or demo */
+const Data = {
+  async load() {
+    if (S.mode === "demo") return demoLoad();
+    const tabs = await grist.docApi.fetchTable("_grist_Tables");
+    const cols = await grist.docApi.fetchTable("_grist_Tables_column");
+    const tname = new Map(tabs.id.map((id, i) => [id, tabs.tableId[i]]));
+    S.META = {};
+    cols.id.forEach((id, i) => { const t = tname.get(cols.parentId[i]); if (!t) return;
+      let wo = {}; try { wo = JSON.parse(cols.widgetOptions[i] || "{}"); } catch (e) {}
+      (S.META[t] = S.META[t] || {})[cols.colId[i]] = { type: cols.type[i], description: cols.description ? cols.description[i] : "", choices: wo.choices || [], isFormula: !!cols.isFormula[i] }; });
+    for (const t of TABLES) { try { S.T[t] = colsToRows(t, await grist.docApi.fetchTable(t)); } catch (e) { S.T[t] = []; } }
+    index();
+  },
+  async update(table, id, fields) {
+    if (S.mode === "demo") return demoUpdate(table, id, fields);
+    const g = {}; for (const [k, v] of Object.entries(fields)) g[k] = toGrist(colType(table, k), v);
+    await grist.docApi.applyUserActions([["UpdateRecord", table, id, g]]);
+  },
+  async add(table, fields) {
+    if (S.mode === "demo") return demoAdd(table, fields);
+    const g = {}; for (const [k, v] of Object.entries(fields)) g[k] = toGrist(colType(table, k), v);
+    await grist.docApi.applyUserActions([["AddRecord", table, null, g]]);
+  },
+  async current(table, id) {  // fresh copy of one record, to detect a concurrent change
+    if (S.mode === "demo") return S.byId[table].get(id);
+    return colsToRows(table, await grist.docApi.fetchTable(table)).find(r => r.id === id);
+  },
+};
+function cleanError(e) {
+  const m = String((e && (e.details && e.details.userError)) || (e && e.message) || e);
+  return m.replace(/^Error:\s*/, "").replace(/^Blocked by (table|column) (update|create|read) access rules?:?\s*/i, "Not allowed: ");
+}
+
+/* demo mode: records embedded in the page, perimeter simulated like the Grist access rules */
+function demoLoad() {
+  const D = S.demo; S.META = D.meta;
+  const email = S.user;
+  const mine = r => !email || (" " + (r.editor_emails || "") + " ").includes(" " + email + " ");
+  const PERIM = new Set(["Infrastructures", "Equipment", "Contact_Roles", "Infrastructure_Organisations", "Infrastructure_Labels", "Requests"]);
+  const HIDE = email ? { Infrastructures: ["ip_paris_position", "identifier_local", "visit_wow", "catalogue_json", "editor_emails"], Equipment: ["identifier_local", "editor_emails"] } : {};
+  for (const t of TABLES) {
+    let rows = colsToRows(t, D.tables[t] || { id: [] });
+    if (email && PERIM.has(t)) rows = rows.filter(mine);
+    if (email && t === "Contacts") rows = rows.map(r => mine(r) ? r : Object.assign({}, r, { email: "" }));
+    for (const c of (HIDE[t] || [])) rows.forEach(r => delete r[c]);
+    S.T[t] = rows;
+  }
+  index();
+}
+function demoUpdate(table, id, fields) {
+  const D = S.demo.tables[table]; const i = D.id.indexOf(id);
+  for (const [k, v] of Object.entries(fields)) { if (!D[k]) continue; D[k][i] = toGrist(colType(table, k), v); }
+  if (D.quality_issues) {  // Grist recalculates quality_issues; the demo drops the items the change has fixed
+    const rec = Object.assign({}, S.byId[table].get(id), fields);
+    D.quality_issues[i] = todoItems(table, rec).filter(it => !(it.fields.length && it.fields[0] !== "@contact" && it.fields.every(f => !isEmpty(rec[f])))).map(it => it.text).join("; ");
+  }
+  if (D.last_updated) D.last_updated[i] = Date.now() / 1000;
+  if (D.last_updated_by) D.last_updated_by[i] = S.user || "curator";
+}
+function demoAdd(table, fields) {
+  const D = S.demo.tables[table]; const id = Math.max(0, ...D.id) + 1; D.id.push(id);
+  const I = S.demo.tables.Infrastructures, k = I.id.indexOf(fields.infrastructure);
+  const extra = { status: "Received", created_by: S.user || "curator", created_on: todayISO(),
+    editor_emails: table === "Requests" && k >= 0 ? I.editor_emails[k] : "" };
+  for (const k of Object.keys(D)) { if (k === "id") continue; const v = k in fields ? fields[k] : extra[k];
+    D[k].push(v === undefined ? null : (k === "editor_emails" ? v : toGrist(colType(table, k), v))); }
+}
+
+/* ---------------------------------------------------------------- to-do list (quality_issues) */
+const TODO_MAP = [
+  [/^Fill in ([a-z_]+)$/, m => [m[1]]], [/^Check the format of (\w+)/, m => [m[1]]], [/^Same (\w+) as/, m => [m[1]]],
+  [/description/i, () => ["description"]], [/keywords/i, () => ["keywords"]], [/host laboratory/i, () => ["research_units"]],
+  [/^Choose the site/i, (m, t) => [t === "Equipment" ? "site" : "sites"]], [/ERC domain/i, () => ["erc_domains"]],
+  [/access conditions/i, () => ["access_mode"]], [/visit information/i, () => ["visit_capacity"]],
+  [/investment and yearly/i, () => ["capex_keur", "opex_keur_year"]], [/unique/i, () => ["uniqueness"]],
+  [/companies/i, () => ["industry_access"]], [/Confirm the record/i, () => ["last_verification"]],
+  [/No contact/i, () => ["@contact"]],
+];
+function todoItems(table, rec) {
+  return String(rec.quality_issues || "").split(/;\s*|,\s(?=[A-Z(])/).map(s => s.trim()).filter(Boolean).map(text => {
+    let fields = [];
+    for (const [re, f] of TODO_MAP) { const m = text.match(re); if (m) { fields = f(m, table); break; } }
+    return { text, fields, curator: text.startsWith("(curator)") };
+  });
+}
+function fixedLocally(table, rec, item) {
+  const d = (S.draft[table] || {})[rec.id] || {};
+  return item.fields.length > 0 && item.fields.every(f => f in d ? !isEmpty(d[f]) : !isEmpty(rec[f])) && item.fields.some(f => f in d);
+}
+const openTodo = (table, rec) => todoItems(table, rec).filter(i => !i.curator).length;
+
+/* ---------------------------------------------------------------- drafts (unsaved changes) */
+function draftOf(table, id) { return ((S.draft[table] = S.draft[table] || {})[id] = S.draft[table][id] || {}); }
+function setValue(table, rec, col, v) {
+  const d = draftOf(table, rec.id);
+  if (same(v, rec[col])) delete d[col]; else d[col] = v;
+  if (!Object.keys(d).length) delete S.draft[table][rec.id];
+  updateSavebar(); markChanged(table, rec, col);
+}
+const valueOf = (table, rec, col) => { const d = (S.draft[table] || {})[rec.id] || {}; return col in d ? d[col] : rec[col]; };
+function dirtyList() { const out = []; for (const t of Object.keys(S.draft)) for (const id of Object.keys(S.draft[t])) out.push([t, +id, S.draft[t][id]]); return out; }
+function updateSavebar() {
+  const L = dirtyList(); const n = L.reduce((a, x) => a + Object.keys(x[2]).length, 0);
+  $("#savebar").classList.toggle("show", n > 0);
+  $("#save-count").textContent = n ? n + " unsaved change" + (n > 1 ? "s" : "") + " in " + L.map(x => label(x[0], x[1])).join(", ") : "";
+  const errs = validateAll(); $("#save").disabled = errs.length > 0;
+  $("#save-warn").hidden = !errs.length; $("#save-warn").textContent = errs[0] || "";
+}
+function markChanged(table, rec, col) {
+  const f = document.querySelector(`.f[data-t="${table}"][data-id="${rec.id}"][data-c="${col}"]`); if (!f) return;
+  const d = (S.draft[table] || {})[rec.id] || {}; f.classList.toggle("changed", col in d);
+  const m = $(".msg", f); const v = validate(table, col, valueOf(table, rec, col));
+  m.className = "msg " + (v ? v[0] : ""); m.textContent = v ? v[1] : "";
+  renderTodo(table, rec);
+}
+
+/* ---------------------------------------------------------------- checks before saving (errors block, warnings inform) */
+function validate(table, col, v) {
+  const type = baseType(colType(table, col));
+  if (REQUIRED.has(col) && isEmpty(v)) return ["err", "Required."];
+  if ((col === "website" || col === "reservation_url") && v && !/^https?:\/\/\S+$/.test(v.trim())) return ["err", "Must start with https://"];
+  if (col === "doi" && v && !/^10\.\d{4,9}\/\S+$/.test(v.trim())) return ["warn", "Expected format: 10.xxxx/… (without https://doi.org/)"];
+  if (col === "keywords" && v) { const n = v.split(",").filter(s => s.trim()).length, lo = table === "Equipment" ? 3 : 5, hi = table === "Equipment" ? 6 : 10;
+    if (n > 10) return ["err", n + " keywords: 10 at most."]; if (n < lo || n > hi) return ["warn", n + " keyword" + (n > 1 ? "s" : "") + " (expected " + lo + " to " + hi + ", comma-separated)."]; }
+  if (col === "established_year" && v !== null && v !== "" && (!/^\d{4}$/.test(String(v)) || v < 1800 || v > new Date().getFullYear() + 5)) return ["err", "A year, e.g. 2015."];
+  if ((type === "Numeric" || type === "Int") && v !== null && v !== "" && (isNaN(v) || v < 0)) return ["err", "A positive number."];
+  if (col === "last_verification" && v && v > todayISO()) return ["err", "Cannot be in the future."];
+  return null;
+}
+function validateAll() {
+  const errs = [];
+  for (const [t, id, d] of dirtyList()) for (const [c, v] of Object.entries(d)) { const r = validate(t, c, v); if (r && r[0] === "err") errs.push(label(t, id) + " · " + (LABELS[c] || c) + ": " + r[1]); }
+  return errs;
+}
+
+/* ---------------------------------------------------------------- field editors */
+function options(target) {
+  return (S.T[target] || []).map(r => ({ id: r.id, label: r[DISPLAY[target]] || ("#" + r.id), sub: SUBLABEL[target] ? r[SUBLABEL[target]] : "" }))
+    .filter(o => o.label).sort((a, b) => String(a.label).localeCompare(String(b.label)));
+}
+function picker(target, exclude, onPick, onMissing) {
+  const wrap = h("div", { class: "pick" }); const inp = h("input", { type: "text", placeholder: "Type to search and add…", "aria-label": "Search" });
+  const list = h("div", { class: "list", hidden: true }); wrap.append(inp, list); let act = 0, shown = [];
+  const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function render() {
+    const q = norm(inp.value); shown = options(target).filter(o => !exclude().includes(o.id) && (!q || norm(o.label + " " + o.sub).includes(q))).slice(0, 60);
+    list.innerHTML = ""; act = Math.min(act, Math.max(0, shown.length - 1));
+    shown.forEach((o, i) => list.append(h("div", { class: "opt" + (i === act ? " act" : ""), onmousedown: e => { e.preventDefault(); choose(o); } }, h("span", {}, o.label), o.sub ? h("small", {}, o.sub) : null)));
+    if (onMissing) list.append(h("div", { class: "none" }, shown.length ? "" : "No match. ", h("button", { class: "link", type: "button", onmousedown: e => { e.preventDefault(); list.hidden = true; onMissing(inp.value); } }, "Not in the list? Request it")));
+    list.hidden = false;
+  }
+  function choose(o) { inp.value = ""; list.hidden = true; onPick(o.id); }
+  inp.addEventListener("focus", render); inp.addEventListener("input", () => { act = 0; render(); });
+  inp.addEventListener("blur", () => setTimeout(() => list.hidden = true, 120));
+  inp.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { act = Math.min(act + 1, shown.length - 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { act = Math.max(act - 1, 0); render(); e.preventDefault(); }
+    else if (e.key === "Enter") { if (shown[act]) choose(shown[act]); e.preventDefault(); }
+    else if (e.key === "Escape") { list.hidden = true; } });
+  return wrap;
+}
+function editor(table, rec, col) {
+  const type = colType(table, col), b = baseType(type), ro = READONLY[table] && READONLY[table].has(col) || ((S.META[table] || {})[col] || {}).isFormula;
+  const v = valueOf(table, rec, col), set = nv => setValue(table, rec, col, nv);
+  const id = "f-" + table + "-" + rec.id + "-" + col;
+  if (ro) {
+    let txt;
+    if (b === "RefList") txt = v.map(x => label(refTarget(type), x)).join(", ");
+    else if (b === "Ref") txt = label(refTarget(type), v);
+    else if (b === "DateTime") txt = fmtDT(v); else if (b === "Date") txt = fmtDate(v);
+    else if (b === "Bool") txt = v ? "Yes" : "No"; else txt = v == null ? "" : String(v);
+    return h("div", { class: "ro" }, txt || h("small", {}, "—"), READONLY_WHY[col] ? h("small", {}, (txt ? "  ·  " : "  ") + READONLY_WHY[col]) : null);
+  }
+  if (b === "Bool") { const c = h("input", { type: "checkbox", id }); c.checked = !!v; c.addEventListener("change", () => set(c.checked));
+    return h("label", { class: "switch" }, c, h("span", {}, v ? "Yes" : "No")); }
+  if (b === "Choice") {
+    const ch = choices(table, col); const s = h("select", { id }, h("option", { value: "" }, "— not set —"));
+    for (const o of ch) s.append(h("option", { value: o }, o));
+    if (v && !ch.includes(v)) s.append(h("option", { value: v }, v + " (not in the list)"));
+    s.value = v || ""; s.addEventListener("change", () => set(s.value)); return s; }
+  if (b === "ChoiceList") {
+    const box = h("div", { class: "chips" });
+    for (const o of choices(table, col)) { const on = v.includes(o); box.append(h("button", { type: "button", class: "choice" + (on ? " on" : ""),
+      onclick: () => { const cur = valueOf(table, rec, col); set(cur.includes(o) ? cur.filter(x => x !== o) : [...cur, o]); refreshField(table, rec, col); } }, o)); }
+    return box; }
+  if (b === "RefList" || b === "Ref") {
+    const target = refTarget(type), multi = b === "RefList", cur = multi ? v : (v ? [v] : []);
+    const box = h("div", { class: "pickbox" }); const chips = h("div", { class: "chips" });
+    cur.forEach((x, i) => chips.append(h("span", { class: "chip" + (multi && i === 0 && cur.length > 1 ? " main" : "") },
+      multi && i === 0 && cur.length > 1 ? h("span", { class: "tag" }, "main") : null, label(target, x),
+      multi && i > 0 ? h("button", { type: "button", title: "Make it the main one", "aria-label": "Move first", onclick: () => { const c = valueOf(table, rec, col).slice(); c.splice(c.indexOf(x), 1); c.unshift(x); set(c); refreshField(table, rec, col); } }, "↑") : null,
+      h("button", { type: "button", title: "Remove", "aria-label": "Remove", onclick: () => { set(multi ? valueOf(table, rec, col).filter(y => y !== x) : 0); refreshField(table, rec, col); } }, "×"))));
+    if (!cur.length) chips.append(h("span", { style: "color:var(--muted);padding:2px 4px" }, "None"));
+    box.append(chips, picker(target, () => multi ? valueOf(table, rec, col) : [], pid => { set(multi ? [...valueOf(table, rec, col), pid] : pid); refreshField(table, rec, col); },
+      PICK_REQUEST[target] ? q => openRequest(PICK_REQUEST[target], q ? (PICK_REQUEST[target] + ": " + q + "\n") : "") : null));
+    return box; }
+  if (b === "Date") {
+    const d = h("input", { type: "date", id, max: todayISO() }); d.value = v || ""; d.addEventListener("change", () => set(d.value));
+    if (col !== "last_verification") return d;
+    return h("div", {}, h("div", { style: "display:flex;gap:8px;align-items:center" }, d,
+      h("button", { type: "button", class: "btn small primary", onclick: () => { set(todayISO()); refreshField(table, rec, col); } }, "Confirm today")),
+      h("span", { class: "h", style: "margin-top:4px" }, "Confirm only once you have checked the whole record, including its equipment."));
+  }
+  if (b === "Int" || b === "Numeric") {
+    const n = h("input", { type: "number", id, min: "0", step: b === "Int" ? "1" : "any", style: "max-width:220px" }); n.value = v == null ? "" : v;
+    n.addEventListener("input", () => set(n.value === "" ? null : Number(n.value)));
+    return h("div", {}, n, UNITS[col] ? h("span", { class: "unit" }, UNITS[col]) : null); }
+  const t = LONG.has(col) ? h("textarea", { id, rows: col === "description" ? 6 : 3 }) : h("input", { type: "text", id });
+  t.value = v || ""; t.addEventListener("input", () => set(t.value)); return t;
+}
+function field(table, rec, col) {
+  const d = (S.draft[table] || {})[rec.id] || {};
+  const f = h("div", { class: "f" + (WIDE.has(col) ? " wide" : "") + (col in d ? " changed" : ""), "data-t": table, "data-id": rec.id, "data-c": col });
+  const v = validate(table, col, valueOf(table, rec, col));
+  f.append(h("label", { class: "l", for: "f-" + table + "-" + rec.id + "-" + col }, LABELS[col] || col.replace(/_/g, " "), REQUIRED.has(col) ? h("span", { class: "req" }, "*") : null),
+    helpText(table, col) ? h("span", { class: "h" }, helpText(table, col)) : null, editor(table, rec, col),
+    h("div", { class: "msg " + (v ? v[0] : "") }, v ? v[1] : ""));
+  return f;
+}
+function refreshField(table, rec, col) {
+  const old = document.querySelector(`.f[data-t="${table}"][data-id="${rec.id}"][data-c="${col}"]`); if (old) old.replaceWith(field(table, rec, col));
+  renderTodo(table, rec);
+}
+
+/* ---------------------------------------------------------------- record form */
+function renderTodo(table, rec) {
+  const box = document.querySelector(`.todo[data-t="${table}"][data-id="${rec.id}"]`); if (!box) return;
+  const items = todoItems(table, rec), mine = items.filter(i => !i.curator), cur = items.filter(i => i.curator);
+  box.className = "todo" + (mine.length ? "" : " done"); box.innerHTML = "";
+  box.append(h("h3", {}, mine.length ? "To do (" + mine.length + ")" : "Nothing left to do on this record"));
+  if (mine.length) box.append(h("ul", {}, mine.map(i => h("li", { class: fixedLocally(table, rec, i) ? "fixed" : "" },
+    h("button", { type: "button", title: i.fields[0] === "@contact" ? "Send a request" : "Go to the field", onclick: () => goTo(table, rec, i) }, i.text)))));
+  if (mine.some(i => fixedLocally(table, rec, i))) box.append(h("div", { class: "cur" }, "Struck-through items will disappear once you save."));
+  if (cur.length) box.append(h("div", { class: "cur" }, "For the database team: " + cur.map(i => i.text.replace("(curator) ", "")).join("; ")));
+}
+function goTo(table, rec, item) {
+  if (item.fields[0] === "@contact") { openRequest("Contact", ""); return; }
+  const col = item.fields[0]; const f = document.querySelector(`.f[data-t="${table}"][data-id="${rec.id}"][data-c="${col}"]`);
+  if (!f) return; f.scrollIntoView({ behavior: "smooth", block: "center" }); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
+  const inp = $("input,select,textarea", f); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 350);
+}
+function form(table, rec) {
+  const out = h("div", {});
+  out.append(h("div", { class: "todo", "data-t": table, "data-id": rec.id }));
+  const secs = LAYOUT[table].map(s => Object.assign({}, s, { fields: s.fields.filter(c => hasCol(table, c)) })).filter(s => s.fields.length);
+  const todoFields = new Set(todoItems(table, rec).filter(i => !i.curator).flatMap(i => i.fields));
+  out.append(h("nav", { class: "jump", "aria-label": "Sections" }, secs.map(s => h("button", { type: "button", onclick: () => document.getElementById("sec-" + table + "-" + s.id).scrollIntoView({ behavior: "smooth" }) },
+    s.title, s.fields.some(c => todoFields.has(c)) ? h("span", { class: "dot", title: "Something to do here" }) : null))));
+  for (const s of secs) out.append(h("section", { class: "sec", id: "sec-" + table + "-" + s.id }, h("h2", {}, s.title), s.sub ? h("p", { class: "sub" }, s.sub) : null,
+    h("div", { class: "grid" }, s.fields.map(c => field(table, rec, c)))));
+  setTimeout(() => renderTodo(table, rec));
+  return out;
+}
+
+/* ---------------------------------------------------------------- views */
+const myInfras = () => (S.T.Infrastructures || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+const equipOf = infId => (S.T.Equipment || []).filter(e => (e.infrastructures || []).includes(infId)).sort((a, b) => (a.status === "Decommissioned") - (b.status === "Decommissioned") || String(a.name).localeCompare(String(b.name)));
+function renderSide() {
+  const L = $("#infra-list"); L.innerHTML = "";
+  const infras = myInfras();
+  if (!infras.length) { L.append(h("p", { class: "empty", style: "padding:10px" }, "No infrastructure is attached to you yet. Ask the database team to give you a role (Manager, Director…) on your infrastructure.")); return; }
+  for (const r of infras) { const n = openTodo("Infrastructures", r) + equipOf(r.id).reduce((a, e) => a + openTodo("Equipment", e), 0);
+    L.append(h("button", { class: "infra-item" + (r.id === S.infraId ? " sel" : ""), onclick: () => selectInfra(r.id) },
+      h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done")))); }
+}
+/* in-page question (browser confirm() is blocked in sandboxed frames) */
+function ask(title, text, yes) {
+  return new Promise(res => { const d = $("#ask-dialog"); $("#ask-title").textContent = title; $("#ask-text").textContent = text; $("#ask-yes").textContent = yes;
+    d.onclose = () => res(d.returnValue === "yes"); d.returnValue = ""; d.showModal(); });
+}
+async function guardUnsaved() {
+  if (!dirtyList().length) return true;
+  if (!await ask("Unsaved changes", "You have changes that are not saved yet. Discard them?", "Discard changes")) return false;
+  S.draft = {}; updateSavebar(); return true;
+}
+async function selectInfra(id) { if (id !== S.infraId && !await guardUnsaved()) return; S.infraId = id; S.equipId = null; renderSide(); renderMain(); $("#main").scrollTop = 0; }
+function setTab(t) { S.tab = t; renderMain(); $("#main").scrollTop = 0; }
+function renderMain() {
+  const V = $("#view"); V.innerHTML = "";
+  const inf = S.byId.Infrastructures && S.byId.Infrastructures.get(S.infraId);
+  if (!inf) { V.append(h("p", { class: "empty" }, myInfras().length ? "Choose an infrastructure on the left." : "Nothing to show yet.")); return; }
+  const eq = equipOf(inf.id), reqs = (S.T.Requests || []).filter(r => r.infrastructure === inf.id), open = reqs.filter(r => r.status === "Received").length;
+  const eqTodo = eq.reduce((a, e) => a + openTodo("Equipment", e), 0);
+  V.append(h("div", { class: "rec-head" },
+    h("h1", {}, inf.name || "(no name)", inf.acronym && inf.acronym !== inf.name ? h("span", { style: "color:var(--muted);font-weight:400" }, "  ·  " + inf.acronym) : null),
+    h("div", { class: "meta" }, inf.status ? h("span", { class: "pill" }, inf.status) : null, inf.visibility ? h("span", { class: "pill" }, inf.visibility) : null,
+      h("span", {}, inf.last_verification ? "Last confirmed " + fmtDate(inf.last_verification) : "Never confirmed"),
+      inf.last_updated ? h("span", {}, "· changed " + fmtDT(inf.last_updated) + (inf.last_updated_by ? " by " + inf.last_updated_by : "")) : null)));
+  const tabs = [["infra", "Infrastructure", openTodo("Infrastructures", inf)], ["equip", "Equipment (" + eq.length + ")", eqTodo], ["people", "Contacts and partners", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
+  V.append(h("div", { class: "tabs", role: "tablist" }, tabs.map(([k, t, n]) => h("button", { class: S.tab === k ? "sel" : "", role: "tab", onclick: () => setTab(k) }, t, n ? h("span", { class: "badge", style: "margin-left:6px" }, n) : null))));
+  if (S.tab === "infra") V.append(form("Infrastructures", inf));
+  else if (S.tab === "equip") V.append(equipView(inf, eq));
+  else if (S.tab === "people") V.append(peopleView(inf, eq));
+  else V.append(requestsView(inf, reqs));
+}
+function equipView(inf, eq) {
+  if (!eq.length) return h("div", { class: "empty" }, h("p", {}, "No equipment recorded for this infrastructure."), h("button", { class: "btn primary", onclick: () => openRequest("Equipment", "") }, "+ Request a new equipment"));
+  if (!S.equipId || !eq.find(e => e.id === S.equipId)) S.equipId = eq[0].id;
+  const q = S.eqFilter.toLowerCase(), items = h("div", { class: "items" });
+  const draw = () => { items.innerHTML = ""; for (const e of eq.filter(e => !q || (e.name + " " + (e.model || "") + " " + (e.manufacturer || "")).toLowerCase().includes(S.eqFilter.toLowerCase()))) {
+    const n = openTodo("Equipment", e), shared = (e.infrastructures || []).length > 1;
+    items.append(h("button", { class: "eq-item" + (e.id === S.equipId ? " sel" : "") + (e.status === "Decommissioned" ? " off" : ""), onclick: async () => { if (e.id === S.equipId) return; if (!await guardUnsaved()) return; S.equipId = e.id; renderMain(); } },
+      h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, e.type || "", shared ? h("span", { class: "pill", title: "Also listed by another infrastructure" }, "shared") : null, n ? h("span", { class: "badge" }, n) : null))); } };
+  const search = h("input", { type: "text", placeholder: "Filter " + eq.length + " equipment…", value: S.eqFilter }); search.addEventListener("input", () => { S.eqFilter = search.value; draw(); });
+  draw();
+  const e = S.byId.Equipment.get(S.equipId);
+  const others = (e.infrastructures || []).filter(x => x !== inf.id);
+  return h("div", { class: "cols" },
+    h("div", { class: "eq-list" }, h("div", { class: "search" }, search), items, h("div", { class: "foot" }, h("button", { class: "btn small", onclick: () => openRequest("Equipment", "") }, "+ Request a new equipment"))),
+    h("div", {}, h("h2", { style: "font-family:var(--serif);font-weight:600;font-size:22px;margin:0 0 4px" }, e.name),
+      others.length ? h("p", { class: "sub", style: "color:var(--muted);margin:0 0 10px" }, "Shared with " + others.map(x => label("Infrastructures", x)).join(", ") + ": its managers can also edit this record.") : null,
+      form("Equipment", e)));
+}
+function peopleView(inf, eq) {
+  const roles = (S.T.Contact_Roles || []).filter(r => r.infrastructure === inf.id || eq.some(e => e.id === r.equipment));
+  const row = r => { const c = S.byId.Contacts.get(r.contact) || {};
+    return h("tr", {}, h("td", {}, c.full_name || label("Contacts", r.contact)), h("td", {}, r.role || ""), h("td", {}, r.equipment ? label("Equipment", r.equipment) : "Infrastructure"),
+      h("td", {}, c.email ? h("a", { href: "mailto:" + c.email }, c.email) : ""), h("td", {}, r.end_date ? "Ended " + fmtDate(r.end_date) : (r.start_date ? "Since " + fmtDate(r.start_date) : ""))); };
+  const orgs = (S.T.Infrastructure_Organisations || []).filter(r => r.infrastructure === inf.id);
+  const labs = (S.T.Infrastructure_Labels || []).filter(r => r.infrastructure === inf.id);
+  const table = (head, rows) => rows.length ? h("table", { class: "t" }, h("thead", {}, h("tr", {}, head.map(x => h("th", {}, x)))), h("tbody", {}, rows)) : h("p", { style: "color:var(--muted)" }, "None recorded.");
+  return h("div", {},
+    h("div", { class: "block" }, h("h2", {}, "Contacts"), h("p", { class: "sub" }, "Managed by the database team: roles give edit rights. To add, change or end a contact, send a request."),
+      table(["Name", "Role", "For", "Email", ""], roles.sort((a, b) => (!!a.equipment - !!b.equipment) || String(a.role).localeCompare(String(b.role))).map(row)),
+      h("p", {}, h("button", { class: "btn small", onclick: () => openRequest("Contact", "") }, "Request a contact change"))),
+    h("div", { class: "block" }, h("h2", {}, "Organisations"), h("p", { class: "sub" }, "Supervising bodies, operators, funders and partners."),
+      table(["Organisation", "Role"], orgs.map(o => h("tr", {}, h("td", {}, label("Organisations", o.organisation), h("small", { style: "color:var(--muted)" }, "  " + ((S.byId.Organisations.get(o.organisation) || {}).name || ""))), h("td", {}, o.role || "")))),
+      h("p", {}, h("button", { class: "btn small", onclick: () => openRequest("Organisation", "") }, "Request a change"))),
+    h("div", { class: "block" }, h("h2", {}, "Labels, roadmaps and certifications"),
+      table(["Label", "Status", "Identifier", "Until"], labs.map(l => h("tr", {}, h("td", {}, label("Labels", l.label), h("small", { style: "color:var(--muted)" }, "  " + ((S.byId.Labels.get(l.label) || {}).name || ""))), h("td", {}, l.status || ""), h("td", {}, l.identifier || ""), h("td", {}, fmtDate(l.end_date))))),
+      h("p", {}, h("button", { class: "btn small", onclick: () => openRequest("Label", "") }, "Request a change"))));
+}
+function requestsView(inf, reqs) {
+  const list = reqs.slice().sort((a, b) => String(b.created_on).localeCompare(String(a.created_on)) || b.id - a.id);
+  return h("div", {},
+    h("div", { class: "block" }, h("h2", {}, "Requests"), h("p", { class: "sub" }, "Something you cannot change yourself: a new equipment, contact, network, label, site, laboratory or infrastructure. Once the database team has processed it, the new record appears here and you can edit it."),
+      h("p", {}, h("button", { class: "btn primary", onclick: () => openRequest("Equipment", "") }, "+ New request"))),
+    list.length ? h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["Date", "About", "Details", "Status", "Answer"].map(x => h("th", {}, x)))),
+      h("tbody", {}, list.map(r => h("tr", {}, h("td", { style: "white-space:nowrap" }, fmtDate(r.created_on)), h("td", {}, r.request_type || ""), h("td", { style: "white-space:pre-wrap" }, r.details || ""),
+        h("td", {}, h("span", { class: "st " + (r.status || "") }, r.status || "")), h("td", {}, r.curator_comment || ""))))) : h("p", { style: "color:var(--muted)" }, "No request yet."));
+}
+
+/* ---------------------------------------------------------------- requests */
+function openRequest(type, text) {
+  const inf = S.byId.Infrastructures.get(S.infraId) || myInfras()[0];
+  if (!inf) { toast("A request must be attached to one of your infrastructures.", true); return; }
+  const types = choices("Requests", "request_type").length ? choices("Requests", "request_type") : Object.keys(REQ_HINTS);
+  const sel = $("#rq-type"); sel.innerHTML = ""; types.forEach(t => sel.append(h("option", { value: t }, t)));
+  sel.value = types.includes(type) ? type : types[types.length - 1];
+  $("#rq-hint").textContent = REQ_HINTS[sel.value] || ""; sel.onchange = () => $("#rq-hint").textContent = REQ_HINTS[sel.value] || "";
+  $("#rq-infra").textContent = inf.name; $("#rq-details").value = text || ""; $("#req-dialog").dataset.inf = inf.id;
+  $("#req-dialog").showModal(); setTimeout(() => $("#rq-details").focus(), 50);
+}
+$("#req-form").addEventListener("submit", async e => {
+  if (e.submitter && e.submitter.value !== "send") return;
+  const details = $("#rq-details").value.trim();
+  if (!details) { e.preventDefault(); $("#rq-details").focus(); toast("Please describe your request.", true); return; }
+  try { await Data.add("Requests", { infrastructure: +$("#req-dialog").dataset.inf, request_type: $("#rq-type").value, details });
+    toast("Request sent. The database team will process it."); await reload(); if (S.tab !== "req") setTab("req"); }
+  catch (err) { toast(cleanError(err), true); }
+});
+$("#req-infra").addEventListener("click", () => openRequest("Infrastructure", ""));
+
+/* ---------------------------------------------------------------- save */
+async function save() {
+  const L = dirtyList(); if (!L.length || validateAll().length) return;
+  $("#save").disabled = true; $("#save").textContent = "Saving…";
+  try {
+    for (const [t, id, d] of L) {
+      const cur = await Data.current(t, id), orig = S.byId[t].get(id);
+      if (cur && orig && cur.last_updated && orig.last_updated && Math.abs(cur.last_updated - orig.last_updated) > 1000 &&
+          !await ask("Changed by someone else", "“" + label(t, id) + "” was changed by " + (cur.last_updated_by || "someone else") + " since you opened it. Save your changes anyway? Only the fields you changed are written.", "Save anyway")) continue;
+      await Data.update(t, id, d); delete S.draft[t][id];
+    }
+    toast("Saved."); await reload();
+  } catch (err) { toast(cleanError(err), true); }
+  finally { $("#save").textContent = "Save changes"; updateSavebar(); }
+}
+$("#save").addEventListener("click", save);
+$("#discard").addEventListener("click", () => { S.draft = {}; updateSavebar(); renderMain(); });
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+window.addEventListener("beforeunload", e => { if (dirtyList().length) { e.preventDefault(); e.returnValue = ""; } });
+
+async function reload() {
+  await Data.load();
+  if (!S.byId.Infrastructures.get(S.infraId)) S.infraId = (myInfras()[0] || {}).id || null;
+  renderSide(); renderMain(); updateSavebar();
+}
+
+/* ---------------------------------------------------------------- start */
+(function boot() {
+  let demo = {}; try { demo = JSON.parse($("#demo-data").textContent || "{}"); } catch (e) {}
+  if (demo.tables) {
+    S.mode = "demo"; S.demo = demo; $("#demo").hidden = false; $("#app").classList.add("has-demo");
+    $("#demo-note").textContent = "Records from DATA_STAGING (" + (demo.built || "") + "). Changes and requests stay in this page only.";
+    const sel = $("#demo-user"); sel.append(h("option", { value: "" }, "Database team (all records)"));
+    for (const u of demo.users) sel.append(h("option", { value: u.email }, u.name + " – " + u.infras.join(", ")));
+    sel.value = demo.users.length ? demo.users[0].email : ""; S.user = sel.value || null;
+    sel.addEventListener("change", async () => { if (!await guardUnsaved()) { sel.value = S.user || ""; return; } S.user = sel.value || null; S.infraId = null; S.tab = "infra"; reload(); });
+    $("#conn").textContent = "Demo"; $("#conn").className = "pill warn";
+    reload(); return;
+  }
+  if (window.self === window.top) { $("#view").innerHTML = '<p class="empty">This page is the record editor of the IP Paris research infrastructure database. Open it from the “My records” page of the Grist document.</p>'; $("#conn").textContent = "Not in Grist"; return; }
+  S.mode = "grist";
+  const sources = ["https://grist.numerique.gouv.fr/grist-plugin-api.js", "https://docs.getgrist.com/grist-plugin-api.js"];
+  const load = () => { const s = document.createElement("script"); s.src = sources.shift();
+    s.onload = async () => {
+      grist.ready({ requiredAccess: "full" });
+      try { await reload(); $("#conn").textContent = "Connected"; $("#conn").className = "pill ok"; }
+      catch (e) { $("#conn").textContent = "Error"; $("#conn").className = "pill err"; $("#view").innerHTML = '<p class="empty">Your records could not be read: ' + esc(cleanError(e)) + '. Check that the widget has full document access.</p>'; }
+    };
+    s.onerror = () => sources.length ? load() : ($("#view").innerHTML = '<p class="empty">The connection to Grist could not be loaded. Reload the page.</p>');
+    document.head.appendChild(s); };
+  load();
+})();
+</script>
+</body>
+</html>
