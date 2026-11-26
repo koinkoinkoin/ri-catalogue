@@ -324,6 +324,13 @@ const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.g
 const fmtDate = iso => iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
 const fmtDT = ms => ms ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
+const isCensored = v => Array.isArray(v) && v[0] === "C";
+function keepRows(data, keep) {
+  const idx = (data.id || []).map((id, i) => i).filter(keep);
+  const out = {};
+  for (const k of Object.keys(data)) out[k] = Array.isArray(data[k]) ? idx.map(i => data[k][i]) : data[k];
+  return out;
+}
 function colsToRows(table, data) {
   const meta = S.META[table] || {};
   const ids = data.id || [];
@@ -353,7 +360,17 @@ const Data = {
     cols.id.forEach((id, i) => { const t = tname.get(cols.parentId[i]); if (!t) return;
       let wo = {}; try { wo = JSON.parse(cols.widgetOptions[i] || "{}"); } catch (e) {}
       (S.META[t] = S.META[t] || {})[cols.colId[i]] = { type: cols.type[i], description: cols.description ? cols.description[i] : "", choices: wo.choices || [], isFormula: !!cols.isFormula[i] }; });
-    for (const t of TABLES) { try { S.T[t] = colsToRows(t, await grist.docApi.fetchTable(t)); } catch (e) { S.T[t] = []; } }
+    for (const t of TABLES) {
+      try {
+        let d = await grist.docApi.fetchTable(t);
+        // Managers read the whole database but edit only their own records (access rules of 26/11/2026).
+        // editor_emails is readable by a manager on his own records only: the others come censored (["C"]).
+        // The interface lists his records only. The curator (owner) reads every editor_emails: all records.
+        if ((t === "Infrastructures" || t === "Equipment") && d.editor_emails && d.editor_emails.some(isCensored))
+          d = keepRows(d, i => !isCensored(d.editor_emails[i]));
+        S.T[t] = colsToRows(t, d);
+      } catch (e) { S.T[t] = []; }
+    }
     index();
   },
   async update(table, id, fields) {
