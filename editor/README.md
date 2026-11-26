@@ -1,31 +1,36 @@
-# IP Paris research infrastructure database – record editor (Grist widget)
+# IP Paris research infrastructure catalogue (Grist widget)
 
 Custom widget for the Grist document of the IP Paris research infrastructure database
-(grist.numerique.gouv.fr). Infrastructure managers see the infrastructures they are responsible for
-and edit them, with their equipment, in a guided form: sections, help under each field (the column
-definitions of the document), drop-down lists, format checks, a to-do list, and requests to the
-database team for what they cannot create themselves (equipment, contact, network, label, site,
-laboratory, infrastructure).
+(grist.numerique.gouv.fr). Three tabs: **Infrastructures** and **Equipment** (each with a search box, five filters, a list, a map
+of the sites and a detailed record; an instrument listed by several infrastructures appears once) and
+**Overview** for the management. Direct links: `#equipment`, `#overview`, or `#<record>`.
 
-**This repository contains code only, never data.** The widget reads and writes the records live,
-with the rights of the person signed in to Grist: the access rules of the document decide what each
-person sees and may change, the widget cannot go beyond them.
+**This repository contains code only, never data.** The widget reads the records live from Grist,
+with the access of the person viewing the Grist page.
 
 ## Use in Grist
 
-1. Add a page "My records" with a **Custom** widget (any table, e.g. `Infrastructures`).
+1. Add a page with a **Custom** widget on the table `Infrastructures`.
 2. Custom URL: the GitHub Pages address of this repository (`https://<account>.github.io/<repository>/`).
-3. Access level: **Full document access** (the widget reads several tables and the column definitions,
-   and writes the changes and requests).
+3. Access level: **Read selected table**.
+4. In the widget's right panel, map **Catalogue data** to the computed column `catalogue_json`.
+
+The column `catalogue_json` is defined in the data model (`python/datamodel_spec.py`): it is the only
+list of the fields that the catalogue can display.
 
 ## Files
 
 | File | Role |
 |---|---|
 | `index.html` | the widget (single page) |
+| `leaflet.js` | map library, Leaflet 1.9.4 |
 | `*.woff2` | Archivo and Crimson Pro fonts (IP Paris 2025 brand guidelines), served from here rather than Google |
+
+Map background: Plan IGN from the IGN Géoplateforme (data.geopf.fr), free and without key.
 
 ## Licences
 
+- Leaflet 1.9.4: BSD 2-Clause, © 2010-2023 Volodymyr Agafonkin, © 2010-2011 CloudMade.
 - Archivo: SIL Open Font License 1.1, © The Archivo Project Authors (Omnibus-Type).
 - Crimson Pro: SIL Open Font License 1.1, © The Crimson Pro Project Authors.
+- Country outlines used when the map background cannot load: Natural Earth (public domain), via world-atlas.
