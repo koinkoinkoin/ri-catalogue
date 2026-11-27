@@ -177,6 +177,9 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
   <aside class="side">
     <h2>My infrastructures</h2>
     <div id="infra-list"></div>
+    <div id="solo-block" hidden><h2 style="margin-top:18px">My equipment</h2>
+      <p style="margin:-6px 6px 8px;font-size:12.5px;color:var(--muted)">Equipment you are responsible for, outside your infrastructures.</p>
+      <div id="solo-list"></div></div>
     <button class="btn req-new" id="req-infra">+ Request a new infrastructure</button>
     <div class="help">
       <b>How it works</b>
@@ -202,7 +205,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
     <h2>New request</h2>
     <p class="sub" style="color:var(--muted);margin:0 0 10px">The database team creates or changes the record, attaches it to your infrastructure, and it appears here. You can follow the request in the Requests tab.</p>
     <div class="f"><label class="l" for="rq-type">What is it about?</label><select id="rq-type"></select></div>
-    <div class="f"><label class="l">For the infrastructure</label><div class="ro" id="rq-infra"></div></div>
+    <div class="f"><label class="l" id="rq-for-label">For the infrastructure</label><div class="ro" id="rq-infra"></div></div>
     <div class="f"><label class="l" for="rq-details">Details<span class="req">*</span></label><span class="h" id="rq-hint"></span><textarea id="rq-details" rows="5"></textarea></div>
     <div class="acts"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn primary" id="rq-send" value="send">Send request</button></div>
   </form>
@@ -286,7 +289,7 @@ const REQ_HINTS = {
 const PICK_REQUEST = { Sites: "Site", Research_Units: "Laboratory", Networks: "Network", Organisations: "Organisation", Labels: "Label", ERC_Domains: "Other" };
 
 /* ---------------------------------------------------------------- state */
-const S = { mode: null, T: {}, byId: {}, META: {}, infraId: null, tab: "infra", equipId: null, draft: {}, eqFilter: "", demo: null, user: null };
+const S = { mode: null, T: {}, byId: {}, META: {}, infraId: null, soloId: null, tab: "infra", equipId: null, draft: {}, eqFilter: "", demo: null, user: null };
 const $ = (q, el = document) => el.querySelector(q);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
@@ -339,7 +342,11 @@ function colsToRows(table, data) {
     return r; });
 }
 function index() { S.byId = {}; for (const t of TABLES) { S.byId[t] = new Map((S.T[t] || []).map(r => [r.id, r])); } }
-function label(table, id) { const r = S.byId[table] && S.byId[table].get(id); if (!r) return id ? "(not visible)" : ""; return r[DISPLAY[table]] || r.name || ("#" + id); }
+function label(table, id) { const r = S.byId[table] && S.byId[table].get(id);
+  if (!r) { const n = S.names && S.names[table] && S.names[table].get(id); return typeof n === "string" ? n : (id ? "(not visible)" : ""); }
+  return r[DISPLAY[table]] || r.name || ("#" + id); }
+/* names of all infrastructures and equipment, kept before the list is narrowed to the person's own records */
+function keepNames(table, d) { if (d && d.name) (S.names = S.names || {})[table] = new Map(d.id.map((id, i) => [id, d.name[i]])); }
 function helpText(table, col) {
   let d = ((S.META[table] || {})[col] || {}).description || "";
   d = d.replace(/^(\[[A-Z]+\])+\s*/, "").replace(/\.?\s*Values:.*$/s, "").replace(/\s*\(see definitions\)/g, "");
@@ -362,7 +369,7 @@ const Data = {
       (S.META[t] = S.META[t] || {})[cols.colId[i]] = { type: cols.type[i], description: cols.description ? cols.description[i] : "", choices: wo.choices || [], isFormula: !!cols.isFormula[i] }; });
     for (const t of TABLES) {
       try {
-        let d = await grist.docApi.fetchTable(t);
+        let d = await grist.docApi.fetchTable(t); keepNames(t, d);
         // Managers read the whole database but edit only their own records (access rules of 26/11/2026).
         // editor_emails is readable by a manager on his own records only: the others come censored (["C"]).
         // The interface lists his records only. The curator (owner) reads every editor_emails: all records.
@@ -401,7 +408,7 @@ function demoLoad() {
   const PERIM = new Set(["Infrastructures", "Equipment", "Contact_Roles", "Infrastructure_Organisations", "Infrastructure_Labels", "Requests"]);
   const HIDE = email ? { Infrastructures: ["ip_paris_position", "identifier_local", "visit_wow", "catalogue_json", "editor_emails"], Equipment: ["identifier_local", "editor_emails"] } : {};
   for (const t of TABLES) {
-    let rows = colsToRows(t, D.tables[t] || { id: [] });
+    keepNames(t, D.tables[t]); let rows = colsToRows(t, D.tables[t] || { id: [] });
     if (email && PERIM.has(t)) rows = rows.filter(mine);
     if (email && t === "Contacts") rows = rows.map(r => mine(r) ? r : Object.assign({}, r, { email: "" }));
     for (const c of (HIDE[t] || [])) rows.forEach(r => delete r[c]);
@@ -421,9 +428,9 @@ function demoUpdate(table, id, fields) {
 }
 function demoAdd(table, fields) {
   const D = S.demo.tables[table]; const id = Math.max(0, ...D.id) + 1; D.id.push(id);
-  const I = S.demo.tables.Infrastructures, k = I.id.indexOf(fields.infrastructure);
+  const src = fields.equipment ? S.demo.tables.Equipment : S.demo.tables.Infrastructures, k = src.id.indexOf(fields.equipment || fields.infrastructure);
   const extra = { status: "Received", created_by: S.user || "curator", created_on: todayISO(),
-    editor_emails: table === "Requests" && k >= 0 ? I.editor_emails[k] : "" };
+    editor_emails: table === "Requests" && k >= 0 ? src.editor_emails[k] : "" };
   for (const k of Object.keys(D)) { if (k === "id") continue; const v = k in fields ? fields[k] : extra[k];
     D[k].push(v === undefined ? null : (k === "editor_emails" ? v : toGrist(colType(table, k), v))); }
 }
@@ -617,10 +624,19 @@ function form(table, rec) {
 /* ---------------------------------------------------------------- views */
 const myInfras = () => (S.T.Infrastructures || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
 const equipOf = infId => (S.T.Equipment || []).filter(e => (e.infrastructures || []).includes(infId)).sort((a, b) => (a.status === "Decommissioned") - (b.status === "Decommissioned") || String(a.name).localeCompare(String(b.name)));
+/* equipment the person can edit that is not reached through one of his infrastructures:
+   an instrument attached to no infrastructure, or one he is responsible for in someone else's infrastructure */
+const myOtherEquip = () => { const mine = new Set(myInfras().map(i => i.id));
+  return (S.T.Equipment || []).filter(e => !(e.infrastructures || []).some(x => mine.has(x))).sort((a, b) => String(a.name).localeCompare(String(b.name))); };
 function renderSide() {
   const L = $("#infra-list"); L.innerHTML = "";
-  const infras = myInfras();
-  if (!infras.length) { L.append(h("p", { class: "empty", style: "padding:10px" }, "No infrastructure is attached to you yet. Ask the database team to give you a role (Manager, Director…) on your infrastructure.")); return; }
+  const infras = myInfras(), solo = myOtherEquip(), SL = $("#solo-list"); SL.innerHTML = "";
+  $("#solo-block").hidden = !solo.length;
+  for (const e of solo) { const n = openTodo("Equipment", e);
+    SL.append(h("button", { class: "infra-item" + (e.id === S.soloId ? " sel" : ""), onclick: () => selectSolo(e.id) },
+      h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, (e.infrastructures || []).length ? "in " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") : (e.type || "no infrastructure"),
+        h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done")))); }
+  if (!infras.length) { L.append(h("p", { class: "empty", style: "padding:10px" }, solo.length ? "No infrastructure under your responsibility." : "Nothing is attached to you yet. Ask the database team to give you a role (Manager, Director…) on your infrastructure or equipment.")); return; }
   for (const r of infras) { const n = openTodo("Infrastructures", r) + equipOf(r.id).reduce((a, e) => a + openTodo("Equipment", e), 0);
     L.append(h("button", { class: "infra-item" + (r.id === S.infraId ? " sel" : ""), onclick: () => selectInfra(r.id) },
       h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done")))); }
@@ -635,12 +651,15 @@ async function guardUnsaved() {
   if (!await ask("Unsaved changes", "You have changes that are not saved yet. Discard them?", "Discard changes")) return false;
   S.draft = {}; updateSavebar(); return true;
 }
-async function selectInfra(id) { if (id !== S.infraId && !await guardUnsaved()) return; S.infraId = id; S.equipId = null; renderSide(); renderMain(); $("#main").scrollTop = 0; }
+async function selectInfra(id) { if ((id !== S.infraId || S.soloId) && !await guardUnsaved()) return; if (S.soloId) S.tab = "infra"; S.infraId = id; S.soloId = null; S.equipId = null; renderSide(); renderMain(); $("#main").scrollTop = 0; }
+async function selectSolo(id) { if (id !== S.soloId && !await guardUnsaved()) return; S.soloId = id; S.infraId = null; if (S.tab === "infra") S.tab = "equip"; renderSide(); renderMain(); $("#main").scrollTop = 0; }
 function setTab(t) { S.tab = t; renderMain(); $("#main").scrollTop = 0; }
 function renderMain() {
   const V = $("#view"); V.innerHTML = "";
+  const solo = S.soloId && S.byId.Equipment && S.byId.Equipment.get(S.soloId);
+  if (solo) { soloView(V, solo); return; }
   const inf = S.byId.Infrastructures && S.byId.Infrastructures.get(S.infraId);
-  if (!inf) { V.append(h("p", { class: "empty" }, myInfras().length ? "Choose an infrastructure on the left." : "Nothing to show yet.")); return; }
+  if (!inf) { V.append(h("p", { class: "empty" }, myInfras().length || myOtherEquip().length ? "Choose a record on the left." : "Nothing to show yet.")); return; }
   const eq = equipOf(inf.id), reqs = (S.T.Requests || []).filter(r => r.infrastructure === inf.id), open = reqs.filter(r => r.status === "Received").length;
   const eqTodo = eq.reduce((a, e) => a + openTodo("Equipment", e), 0);
   V.append(h("div", { class: "rec-head" },
@@ -702,22 +721,51 @@ function requestsView(inf, reqs) {
         h("td", {}, h("span", { class: "st " + (r.status || "") }, r.status || "")), h("td", {}, r.curator_comment || ""))))) : h("p", { style: "color:var(--muted)" }, "No request yet."));
 }
 
+/* an equipment the person manages outside his infrastructures: same form, its own contacts and requests */
+function soloView(V, e) {
+  const reqs = (S.T.Requests || []).filter(r => r.equipment === e.id), open = reqs.filter(r => r.status === "Received").length;
+  const where = (e.infrastructures || []).length ? "Part of " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") + ", managed by others: you edit this equipment only."
+    : "Attached to no infrastructure.";
+  V.append(h("div", { class: "rec-head" }, h("h1", {}, e.name || "(no name)", e.acronym && e.acronym !== e.name ? h("span", { style: "color:var(--muted);font-weight:400" }, "  ·  " + e.acronym) : null),
+    h("div", { class: "meta" }, e.status ? h("span", { class: "pill" }, e.status) : null, e.visibility ? h("span", { class: "pill" }, e.visibility) : null,
+      h("span", {}, e.last_verification ? "Last confirmed " + fmtDate(e.last_verification) : "Never confirmed"), h("span", {}, "· " + where))));
+  if (!["equip", "people", "req"].includes(S.tab)) S.tab = "equip";
+  const tabs = [["equip", "Equipment", openTodo("Equipment", e)], ["people", "Contacts", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
+  V.append(h("div", { class: "tabs", role: "tablist" }, tabs.map(([k, t, n]) => h("button", { class: S.tab === k ? "sel" : "", role: "tab", onclick: () => setTab(k) }, t, n ? h("span", { class: "badge", style: "margin-left:6px" }, n) : null))));
+  if (S.tab === "equip") V.append(form("Equipment", e));
+  else if (S.tab === "people") {
+    const roles = (S.T.Contact_Roles || []).filter(r => r.equipment === e.id);
+    V.append(h("div", { class: "block" }, h("h2", {}, "Contacts"), h("p", { class: "sub" }, "Managed by the database team: roles give edit rights. To add, change or end a contact, send a request."),
+      roles.length ? h("table", { class: "t" }, h("thead", {}, h("tr", {}, ["Name", "Role", "Email", ""].map(x => h("th", {}, x)))), h("tbody", {}, roles.map(r => { const c = S.byId.Contacts.get(r.contact) || {};
+        return h("tr", {}, h("td", {}, c.full_name || label("Contacts", r.contact)), h("td", {}, r.role || ""), h("td", {}, c.email ? h("a", { href: "mailto:" + c.email }, c.email) : ""),
+          h("td", {}, r.end_date ? "Ended " + fmtDate(r.end_date) : (r.start_date ? "Since " + fmtDate(r.start_date) : ""))); }))) : h("p", { style: "color:var(--muted)" }, "None recorded."),
+      h("p", {}, h("button", { class: "btn small", onclick: () => openRequest("Contact", "") }, "Request a contact change"))));
+  } else V.append(requestsView(null, reqs));
+}
+
 /* ---------------------------------------------------------------- requests */
-function openRequest(type, text) {
+function requestTarget() {   // what a new request is attached to: the equipment shown alone, else the infrastructure
+  const e = S.soloId && S.byId.Equipment.get(S.soloId);
+  if (e && hasCol("Requests", "equipment")) return { field: "equipment", id: e.id, name: e.name, label: "For the equipment" };
   const inf = S.byId.Infrastructures.get(S.infraId) || myInfras()[0];
-  if (!inf) { toast("A request must be attached to one of your infrastructures.", true); return; }
+  return inf ? { field: "infrastructure", id: inf.id, name: inf.name, label: "For the infrastructure" } : null;
+}
+function openRequest(type, text) {
+  const tg = requestTarget();
+  if (!tg) { toast("A request must be attached to one of your infrastructures or equipment.", true); return; }
   const types = choices("Requests", "request_type").length ? choices("Requests", "request_type") : Object.keys(REQ_HINTS);
   const sel = $("#rq-type"); sel.innerHTML = ""; types.forEach(t => sel.append(h("option", { value: t }, t)));
   sel.value = types.includes(type) ? type : types[types.length - 1];
   $("#rq-hint").textContent = REQ_HINTS[sel.value] || ""; sel.onchange = () => $("#rq-hint").textContent = REQ_HINTS[sel.value] || "";
-  $("#rq-infra").textContent = inf.name; $("#rq-details").value = text || ""; $("#req-dialog").dataset.inf = inf.id;
+  $("#rq-for-label").textContent = tg.label; $("#rq-infra").textContent = tg.name; $("#rq-details").value = text || "";
+  $("#req-dialog").dataset.field = tg.field; $("#req-dialog").dataset.inf = tg.id;
   $("#req-dialog").showModal(); setTimeout(() => $("#rq-details").focus(), 50);
 }
 $("#req-form").addEventListener("submit", async e => {
   if (e.submitter && e.submitter.value !== "send") return;
   const details = $("#rq-details").value.trim();
   if (!details) { e.preventDefault(); $("#rq-details").focus(); toast("Please describe your request.", true); return; }
-  try { await Data.add("Requests", { infrastructure: +$("#req-dialog").dataset.inf, request_type: $("#rq-type").value, details });
+  try { await Data.add("Requests", { [$("#req-dialog").dataset.field || "infrastructure"]: +$("#req-dialog").dataset.inf, request_type: $("#rq-type").value, details });
     toast("Request sent. The database team will process it."); await reload(); if (S.tab !== "req") setTab("req"); }
   catch (err) { toast(cleanError(err), true); }
 });
@@ -745,7 +793,11 @@ window.addEventListener("beforeunload", e => { if (dirtyList().length) { e.preve
 
 async function reload() {
   await Data.load();
-  if (!S.byId.Infrastructures.get(S.infraId)) S.infraId = (myInfras()[0] || {}).id || null;
+  if (S.soloId && !myOtherEquip().find(e => e.id === S.soloId)) S.soloId = null;
+  if (!S.soloId && !S.byId.Infrastructures.get(S.infraId)) {
+    S.infraId = (myInfras()[0] || {}).id || null;
+    if (!S.infraId && myOtherEquip().length) { S.soloId = myOtherEquip()[0].id; if (S.tab === "infra") S.tab = "equip"; }
+  }
   renderSide(); renderMain(); updateSavebar();
 }
 
@@ -758,7 +810,7 @@ async function reload() {
     const sel = $("#demo-user"); sel.append(h("option", { value: "" }, "Database team (all records)"));
     for (const u of demo.users) sel.append(h("option", { value: u.email }, u.name + " – " + u.infras.join(", ")));
     sel.value = demo.users.length ? demo.users[0].email : ""; S.user = sel.value || null;
-    sel.addEventListener("change", async () => { if (!await guardUnsaved()) { sel.value = S.user || ""; return; } S.user = sel.value || null; S.infraId = null; S.tab = "infra"; reload(); });
+    sel.addEventListener("change", async () => { if (!await guardUnsaved()) { sel.value = S.user || ""; return; } S.user = sel.value || null; S.infraId = null; S.soloId = null; S.tab = "infra"; reload(); });
     $("#conn").textContent = "Demo"; $("#conn").className = "pill warn";
     reload(); return;
   }
