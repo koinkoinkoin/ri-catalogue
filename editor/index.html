@@ -106,6 +106,22 @@ main{overflow:auto;position:relative}
 .switch input{width:36px;height:20px;appearance:none;background:var(--line-2);border-radius:999px;position:relative;cursor:pointer;margin:0;transition:.15s}
 .switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
 .switch input:checked{background:var(--accent)} .switch input:checked::after{left:18px}
+/* publication (visibility): a card at the top of every record, hard to miss */
+.pub{display:flex;align-items:center;gap:16px;border:2px solid var(--yellow);background:var(--yellow-wash);border-radius:8px;padding:14px 18px;margin-bottom:14px}
+.pub.on{border-color:var(--ok);background:var(--ok-wash)}
+.pub.changed{outline:3px solid var(--accent);outline-offset:2px}
+.pub .eye{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--ink)}
+.pub.on .eye{color:var(--ok)}
+.pub .txt{flex:1;min-width:0}
+.pub .txt b{display:block;font-size:16px;margin-bottom:2px}
+.pub .txt small{display:block;color:var(--ink-2);font-size:13px}
+.pub .switch{flex:none;font-weight:650}
+.pub .switch input{width:58px;height:32px}
+.pub .switch input::after{top:3px;left:3px;width:26px;height:26px}
+.pub .switch input:checked{background:var(--ok)} .pub .switch input:checked::after{left:29px}
+.vis{display:inline-block;font-size:12px;font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.vis.on{background:var(--ok-wash);color:var(--ok)} .vis.off{background:var(--yellow-wash);color:var(--ink)}
+@media (max-width:600px){ .pub{flex-wrap:wrap} .pub .switch{width:100%} }
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--line-2);border-radius:5px;min-height:38px;background:var(--surface)}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px}
 .chip.main{background:var(--accent-wash);border-color:var(--accent)}
@@ -188,6 +204,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
         <li>Choose from the lists. Something missing? Use <b>Request</b>.</li>
         <li>Put the main element first (host laboratory, main site).</li>
         <li>Never delete: set the status to <i>Decommissioned</i>.</li>
+        <li>Decide whether each record is <b>public</b> (switch at the top of the record).</li>
         <li>When everything is checked, click <b>Confirm today</b>.</li>
       </ol>
     </div>
@@ -231,17 +248,17 @@ const DISPLAY = { Sites: "name", Organisations: "acronym", ERC_Domains: "code", 
 const SUBLABEL = { Research_Units: "name", ERC_Domains: "label", Organisations: "name", Labels: "name", Sites: "campus", Networks: "acronym" };
 const LAYOUT = {
   Infrastructures: [
-    { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "established_year", "visibility"] },
+    { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "established_year"] },
     { id: "description", title: "Description", sub: "Public text of the catalogue: written for a reader outside the field.", fields: ["description", "keywords", "erc_domains"] },
     { id: "links", title: "Laboratories, sites and networks", sub: "Main element first. Missing from a list? Click “Not in the list?” to ask for it.", fields: ["research_units", "sites", "networks"] },
     { id: "access", title: "Access", fields: ["access_mode", "open_to_external", "industry_access", "pricing", "website", "reservation_url"] },
     { id: "facts", title: "Key facts", fields: ["capex_keur", "opex_keur_year", "uniqueness", "key_technologies", "size_category"] },
     { id: "funding", title: "Funding and outputs", fields: ["funding", "doi", "hal_collection", "acknowledgement_text"] },
-    { id: "visits", title: "Visits", sub: "Used to prepare visit programmes. Only capacity, demonstration and conditions are shown in the catalogue.", fields: ["visit_capacity", "visit_demo", "visit_disruption", "visit_conditions"] },
+    { id: "visits", title: "Visits", sub: "Used to prepare visit programmes. Only capacity, demonstration and conditions are shown in the catalogue; disruption and interest for visitors stay internal.", fields: ["visit_capacity", "visit_demo", "visit_disruption", "visit_wow", "visit_conditions"] },
     { id: "follow", title: "Follow-up", fields: ["remarks", "last_verification", "last_updated", "last_updated_by"] },
   ],
   Equipment: [
-    { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "visibility"] },
+    { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status"] },
     { id: "description", title: "Description", fields: ["description", "keywords", "erc_domains"] },
     { id: "links", title: "Where and who", fields: ["infrastructures", "research_units", "site"] },
     { id: "tech", title: "Technical details", fields: ["manufacturer", "model", "serial_number", "asset_code", "installation_date", "last_technical_update", "size_category"] },
@@ -269,7 +286,7 @@ const LABELS = {
   industry_access: "Access for companies", pricing: "Pricing", website: "Website", reservation_url: "Booking or access request URL",
   capex_keur: "Investment cost", opex_keur_year: "Yearly operating cost", uniqueness: "Uniqueness", key_technologies: "Key technologies",
   size_category: "Size class", funding: "Funding", doi: "DOI", hal_collection: "HAL collection", acknowledgement_text: "Acknowledgement text",
-  visit_capacity: "Visit capacity", visit_demo: "Live demonstration possible", visit_disruption: "Disruption caused by a visit",
+  visit_capacity: "Visit capacity", visit_demo: "Live demonstration possible", visit_disruption: "Disruption caused by a visit", visit_wow: "Interest for non-specialist visitors",
   visit_conditions: "Visit conditions", remarks: "Remarks of the database team", last_verification: "Last confirmed",
   last_updated: "Last change", last_updated_by: "Changed by", infrastructures: "Infrastructures", site: "Site",
   manufacturer: "Manufacturer", model: "Model", serial_number: "Serial number", asset_code: "Inventory number",
@@ -406,7 +423,7 @@ function demoLoad() {
   const email = S.user;
   const mine = r => !email || (" " + (r.editor_emails || "") + " ").includes(" " + email + " ");
   const PERIM = new Set(["Infrastructures", "Equipment", "Contact_Roles", "Infrastructure_Organisations", "Infrastructure_Labels", "Requests"]);
-  const HIDE = email ? { Infrastructures: ["ip_paris_position", "identifier_local", "visit_wow", "catalogue_json", "editor_emails"], Equipment: ["identifier_local", "editor_emails"] } : {};
+  const HIDE = email ? { Infrastructures: ["ip_paris_position", "identifier_local", "catalogue_json", "editor_emails"], Equipment: ["identifier_local", "editor_emails"] } : {};
   for (const t of TABLES) {
     keepNames(t, D.tables[t]); let rows = colsToRows(t, D.tables[t] || { id: [] });
     if (email && PERIM.has(t)) rows = rows.filter(mine);
@@ -567,7 +584,11 @@ function editor(table, rec, col) {
     const d = h("input", { type: "date", id, max: todayISO() }); d.value = v || ""; d.addEventListener("change", () => set(d.value));
     if (col !== "last_verification") return d;
     return h("div", {}, h("div", { style: "display:flex;gap:8px;align-items:center" }, d,
-      h("button", { type: "button", class: "btn small primary", onclick: () => { set(todayISO()); refreshField(table, rec, col); } }, "Confirm today")),
+      h("button", { type: "button", class: "btn small primary", onclick: async () => {
+        if (hasCol(table, "visibility") && valueOf(table, rec, "visibility") !== "External" &&
+            await ask("Publish this record too?", "It is not public: it will not appear on the IP Paris website. Do you want to make it public as well?", "Make it public", "Keep it internal")) {
+          setValue(table, rec, "visibility", "External"); refreshPub(table, rec); }
+        set(todayISO()); refreshField(table, rec, col); } }, "Confirm today")),
       h("span", { class: "h", style: "margin-top:4px" }, "Confirm only once you have checked the whole record, including its equipment."));
   }
   if (b === "Int" || b === "Numeric") {
@@ -608,8 +629,25 @@ function goTo(table, rec, item) {
   if (!f) return; f.scrollIntoView({ behavior: "smooth", block: "center" }); f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash");
   const inp = $("input,select,textarea", f); if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 350);
 }
+const EYE = on => h("span", { class: "eye", "aria-hidden": "true", html: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>' + (on ? "" : '<path d="M3 3l18 18"/>') + "</svg>" });
+const visPill = v => h("span", { class: "vis " + (v === "External" ? "on" : "off"), title: v === "External" ? "Shown on the public website" : "Not shown on the public website" }, v === "External" ? "Public" : "Not public");
+/* publication card: visibility as a big switch at the top of each record (Internal / External in Grist) */
+function pubCard(table, rec) {
+  if (!hasCol(table, "visibility")) return null;
+  const v = valueOf(table, rec, "visibility"), on = v === "External", d = (S.draft[table] || {})[rec.id] || {}, id = "pub-" + table + "-" + rec.id;
+  const c = h("input", { type: "checkbox", id, role: "switch" }); c.checked = on;
+  c.addEventListener("change", () => { setValue(table, rec, "visibility", c.checked ? "External" : "Internal"); refreshPub(table, rec); });
+  let note = on ? "Shown on the public IP Paris website, in the catalogue of research infrastructures."
+               : (v ? "Internal: kept in the database only, not shown on the public website." : "Not decided yet: the record stays internal until you make it public.");
+  if (table === "Equipment" && on) note += (rec.infrastructures || []).length ? " It appears there within its infrastructure, if that one is public too." : " An equipment attached to no infrastructure is not shown on the website yet.";
+  return h("div", { class: "pub" + (on ? " on" : "") + ("visibility" in d ? " changed" : ""), "data-pub": table + "-" + rec.id },
+    EYE(on), h("div", { class: "txt" }, h("b", {}, on ? "Public" : "Not public", "visibility" in d ? h("span", { style: "font-weight:400;font-size:12.5px;color:var(--muted)" }, "  · not saved yet") : null), h("small", {}, note)),
+    h("label", { class: "switch", for: id }, c, h("span", {}, on ? "Shown on the website" : "Show on the website")));
+}
+function refreshPub(table, rec) { const old = document.querySelector(`[data-pub="${table}-${rec.id}"]`); if (old) old.replaceWith(pubCard(table, rec)); }
 function form(table, rec) {
   const out = h("div", {});
+  const pub = pubCard(table, rec); if (pub) out.append(pub);
   out.append(h("div", { class: "todo", "data-t": table, "data-id": rec.id }));
   const secs = LAYOUT[table].map(s => Object.assign({}, s, { fields: s.fields.filter(c => hasCol(table, c)) })).filter(s => s.fields.length);
   const todoFields = new Set(todoItems(table, rec).filter(i => !i.curator).flatMap(i => i.fields));
@@ -635,15 +673,15 @@ function renderSide() {
   for (const e of solo) { const n = openTodo("Equipment", e);
     SL.append(h("button", { class: "infra-item" + (e.id === S.soloId ? " sel" : ""), onclick: () => selectSolo(e.id) },
       h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, (e.infrastructures || []).length ? "in " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") : (e.type || "no infrastructure"),
-        h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done")))); }
+        h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null))); }
   if (!infras.length) { L.append(h("p", { class: "empty", style: "padding:10px" }, solo.length ? "No infrastructure under your responsibility." : "Nothing is attached to you yet. Ask the database team to give you a role (Manager, Director…) on your infrastructure or equipment.")); return; }
   for (const r of infras) { const n = openTodo("Infrastructures", r) + equipOf(r.id).reduce((a, e) => a + openTodo("Equipment", e), 0);
     L.append(h("button", { class: "infra-item" + (r.id === S.infraId ? " sel" : ""), onclick: () => selectInfra(r.id) },
-      h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done")))); }
+      h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Infrastructures", "visibility") && r.visibility !== "External" ? visPill(r.visibility) : null))); }
 }
 /* in-page question (browser confirm() is blocked in sandboxed frames) */
-function ask(title, text, yes) {
-  return new Promise(res => { const d = $("#ask-dialog"); $("#ask-title").textContent = title; $("#ask-text").textContent = text; $("#ask-yes").textContent = yes;
+function ask(title, text, yes, no) {
+  return new Promise(res => { const d = $("#ask-dialog"); $("#ask-title").textContent = title; $("#ask-text").textContent = text; $("#ask-yes").textContent = yes; $("#ask-no").textContent = no || "Cancel";
     d.onclose = () => res(d.returnValue === "yes"); d.returnValue = ""; d.showModal(); });
 }
 async function guardUnsaved() {
@@ -664,7 +702,7 @@ function renderMain() {
   const eqTodo = eq.reduce((a, e) => a + openTodo("Equipment", e), 0);
   V.append(h("div", { class: "rec-head" },
     h("h1", {}, inf.name || "(no name)", inf.acronym && inf.acronym !== inf.name ? h("span", { style: "color:var(--muted);font-weight:400" }, "  ·  " + inf.acronym) : null),
-    h("div", { class: "meta" }, inf.status ? h("span", { class: "pill" }, inf.status) : null, inf.visibility ? h("span", { class: "pill" }, inf.visibility) : null,
+    h("div", { class: "meta" }, inf.status ? h("span", { class: "pill" }, inf.status) : null, hasCol("Infrastructures", "visibility") ? visPill(inf.visibility) : null,
       h("span", {}, inf.last_verification ? "Last confirmed " + fmtDate(inf.last_verification) : "Never confirmed"),
       inf.last_updated ? h("span", {}, "· changed " + fmtDT(inf.last_updated) + (inf.last_updated_by ? " by " + inf.last_updated_by : "")) : null)));
   const tabs = [["infra", "Infrastructure", openTodo("Infrastructures", inf)], ["equip", "Equipment (" + eq.length + ")", eqTodo], ["people", "Contacts and partners", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
@@ -681,7 +719,7 @@ function equipView(inf, eq) {
   const draw = () => { items.innerHTML = ""; for (const e of eq.filter(e => !q || (e.name + " " + (e.model || "") + " " + (e.manufacturer || "")).toLowerCase().includes(S.eqFilter.toLowerCase()))) {
     const n = openTodo("Equipment", e), shared = (e.infrastructures || []).length > 1;
     items.append(h("button", { class: "eq-item" + (e.id === S.equipId ? " sel" : "") + (e.status === "Decommissioned" ? " off" : ""), onclick: async () => { if (e.id === S.equipId) return; if (!await guardUnsaved()) return; S.equipId = e.id; renderMain(); } },
-      h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, e.type || "", shared ? h("span", { class: "pill", title: "Also listed by another infrastructure" }, "shared") : null, n ? h("span", { class: "badge" }, n) : null))); } };
+      h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, e.type || "", shared ? h("span", { class: "pill", title: "Also listed by another infrastructure" }, "shared") : null, hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null, n ? h("span", { class: "badge" }, n) : null))); } };
   const search = h("input", { type: "text", placeholder: "Filter " + eq.length + " equipment…", value: S.eqFilter }); search.addEventListener("input", () => { S.eqFilter = search.value; draw(); });
   draw();
   const e = S.byId.Equipment.get(S.equipId);
@@ -727,7 +765,7 @@ function soloView(V, e) {
   const where = (e.infrastructures || []).length ? "Part of " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") + ", managed by others: you edit this equipment only."
     : "Attached to no infrastructure.";
   V.append(h("div", { class: "rec-head" }, h("h1", {}, e.name || "(no name)", e.acronym && e.acronym !== e.name ? h("span", { style: "color:var(--muted);font-weight:400" }, "  ·  " + e.acronym) : null),
-    h("div", { class: "meta" }, e.status ? h("span", { class: "pill" }, e.status) : null, e.visibility ? h("span", { class: "pill" }, e.visibility) : null,
+    h("div", { class: "meta" }, e.status ? h("span", { class: "pill" }, e.status) : null, hasCol("Equipment", "visibility") ? visPill(e.visibility) : null,
       h("span", {}, e.last_verification ? "Last confirmed " + fmtDate(e.last_verification) : "Never confirmed"), h("span", {}, "· " + where))));
   if (!["equip", "people", "req"].includes(S.tab)) S.tab = "equip";
   const tabs = [["equip", "Equipment", openTodo("Equipment", e)], ["people", "Contacts", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
