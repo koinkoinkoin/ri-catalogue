@@ -18,6 +18,15 @@ person sees and may change, the widget cannot go beyond them.
 3. Access level: **Full document access** (the widget reads several tables and the column definitions,
    and writes the changes and requests).
 
+## Validation status
+
+Each infrastructure and equipment record has a switch **Validated, ready for publication** under the
+visibility card. It reads and writes the columns `content_validated` (Toggle) and `content_validated_on`
+(Date, trigger formula `TODAY() if $content_validated else None`) of `Infrastructures` and `Equipment`.
+Visibility says whether we *want* the record on the public website; validation says its content is *ready*.
+Saving a content change on a validated record asks whether to keep it validated. Without these columns
+in the document, the widget shows nothing new.
+
 ## Files
 
 | File | Role |
