@@ -40,6 +40,7 @@ a{color:var(--accent-ink)}
 .top .grow{flex:1}
 .pill{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
 .pill.ok{background:var(--ok-wash);color:var(--ok)} .pill.warn{background:var(--yellow-wash);color:var(--ink)} .pill.err{background:var(--red-wash);color:var(--red)}
+.demo[hidden]{display:none}
 .demo{display:flex;align-items:center;gap:8px;padding:8px 20px;background:var(--yellow-wash);border-bottom:1px solid var(--line);font-size:13px}
 .demo select{max-width:340px;padding:3px 6px;border:1px solid var(--line-2);border-radius:4px;background:var(--surface)}
 .app{display:grid;grid-template-columns:290px 1fr;height:calc(100% - 52px)}
@@ -208,7 +209,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </div>
 <div class="app" id="app">
   <aside class="side">
-    <h2>My infrastructures</h2>
+    <h2 id="side-title">My infrastructures</h2>
     <div id="infra-list"></div>
     <div id="solo-block" hidden><h2 style="margin-top:18px">My equipment</h2>
       <p style="margin:-6px 6px 8px;font-size:12.5px;color:var(--muted)">Equipment you are responsible for, outside your infrastructures.</p>
@@ -267,7 +268,7 @@ const SUBLABEL = { Research_Units: "name", ERC_Domains: "label", Organisations: 
 const LAYOUT = {
   Infrastructures: [
     { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "established_year"] },
-    { id: "description", title: "Description", sub: "Public text of the catalogue: written for a reader outside the field. The Communication team may adapt it to IP Paris standards (public description below).", fields: ["description", "public_description", "keywords", "erc_domains"] },
+    { id: "description", title: "Description", sub: "Public text of the catalogue: written for a reader outside the field. The Communication team may adapt it to IP Paris standards (public description below).", fields: ["description", "public_description", "public_description_fr", "keywords", "erc_domains"] },
     { id: "photos", title: "Photos", sub: "Optional, 3 at most. The first one is the main picture. Only pictures that may be published; they are resized automatically.", fields: ["photos", "photo_credits"] },
     { id: "links", title: "Laboratories, sites and networks", sub: "Main element first. Missing from a list? Click “Not in the list?” to ask for it.", fields: ["research_units", "sites", "networks"] },
     { id: "access", title: "Access", fields: ["access_mode", "open_to_external", "industry_access", "pricing", "website", "reservation_url"] },
@@ -287,23 +288,35 @@ const LAYOUT = {
   ],
 };
 const READONLY = {
-  Infrastructures: new Set(["type", "size_category", "remarks", "public_description", "last_updated", "last_updated_by"]),
+  Infrastructures: new Set(["type", "size_category", "remarks", "last_updated", "last_updated_by"]),
   Equipment: new Set(["infrastructures", "size_category", "last_updated", "last_updated_by"]),
 };
+/* Communication team (decided 18/12/2026): public_description and public_description_fr are written by the
+   Communication team; access rules let only the listed Communication emails (and the owner) change them.
+   A Communication member is an editor with no record of his own: every editor_emails comes censored.
+   In that mode the editor lists every infrastructure and shows only the public texts. */
+const COMM_FIELDS = new Set(["public_description", "public_description_fr"]);
+const COMM_LAYOUT = [
+  { id: "source", title: "Text of the curators", sub: "Technical reference written by the managers and curators. Read-only here.", fields: ["description", "keywords"] },
+  { id: "public", title: "Public text", sub: "Your version for the catalogue and the website, adapted to IP Paris communication standards. When filled, it replaces the curators' text on the catalogue.", fields: ["public_description", "public_description_fr"] },
+];
+const isRO = (table, col) => COMM_FIELDS.has(col) ? !(S.role === "comm" || S.role === "owner")
+  : S.role === "comm" || (READONLY[table] && READONLY[table].has(col)) || ((S.META[table] || {})[col] || {}).isFormula;
 const READONLY_WHY = {
   type: "Set by the database team.", size_category: "Set by the database team from cost, area and users per year.",
   remarks: "Notes and questions of the database team.",
+  public_description_fr: "French version written by the Communication team.",
   public_description: "Written by the Communication team from your description. When filled, the catalogue and the website show it instead of your text; tell the database team if it no longer matches.", infrastructures: "Changed by the database team: send a request.",
 };
 const REQUIRED = new Set(["name", "status"]);
-const LONG = new Set(["description", "public_description", "access_mode", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "pricing"]);
-const WIDE = new Set(["photos", "photo_credits", "description", "public_description", "keywords", "erc_domains", "research_units", "sites", "networks", "access_mode",
+const LONG = new Set(["description", "public_description", "public_description_fr", "access_mode", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "pricing"]);
+const WIDE = new Set(["photos", "photo_credits", "description", "public_description", "public_description_fr", "keywords", "erc_domains", "research_units", "sites", "networks", "access_mode",
   "key_technologies", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "infrastructures", "pricing"]);
 const LABELS = {
   name: "Name", acronym: "Acronym", type: "Type", status: "Status", established_year: "Year opened", visibility: "Visibility",
   content_validated: "Validated, ready for publication", content_validated_on: "Validated on",
   photos: "Photos", photo_credits: "Photo credits",
-  description: "Description", public_description: "Public description (Communication)", keywords: "Keywords", erc_domains: "ERC domains", research_units: "Laboratories",
+  description: "Description", public_description: "Public description (Communication)", public_description_fr: "Public description, French (Communication)", keywords: "Keywords", erc_domains: "ERC domains", research_units: "Laboratories",
   sites: "Sites", networks: "Networks", access_mode: "Access conditions", open_to_external: "Open to users outside IP Paris",
   industry_access: "Access for companies", pricing: "Pricing", website: "Website", reservation_url: "Booking or access request URL",
   capex_keur: "Investment cost", opex_keur_year: "Yearly operating cost", uniqueness: "Uniqueness", key_technologies: "Key technologies",
@@ -328,7 +341,7 @@ const REQ_HINTS = {
 const PICK_REQUEST = { Sites: "Site", Research_Units: "Laboratory", Networks: "Network", Organisations: "Organisation", Labels: "Label", ERC_Domains: "Other" };
 
 /* ---------------------------------------------------------------- state */
-const S = { mode: null, T: {}, byId: {}, META: {}, infraId: null, soloId: null, tab: "infra", equipId: null, draft: {}, eqFilter: "", demo: null, user: null };
+const S = { mode: null, T: {}, byId: {}, META: {}, infraId: null, soloId: null, tab: "infra", equipId: null, draft: {}, eqFilter: "", demo: null, user: null, role: "manager" };
 const $ = (q, el = document) => el.querySelector(q);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag);
@@ -402,7 +415,7 @@ const Data = {
     const tabs = await grist.docApi.fetchTable("_grist_Tables");
     const cols = await grist.docApi.fetchTable("_grist_Tables_column");
     const tname = new Map(tabs.id.map((id, i) => [id, tabs.tableId[i]]));
-    S.META = {};
+    S.META = {}; let owner = false, own = 0, allInfras = null;
     cols.id.forEach((id, i) => { const t = tname.get(cols.parentId[i]); if (!t) return;
       let wo = {}; try { wo = JSON.parse(cols.widgetOptions[i] || "{}"); } catch (e) {}
       (S.META[t] = S.META[t] || {})[cols.colId[i]] = { type: cols.type[i], description: cols.description ? cols.description[i] : "", choices: wo.choices || [], isFormula: !!cols.isFormula[i] }; });
@@ -412,11 +425,18 @@ const Data = {
         // Managers read the whole database but edit only their own records (access rules of 26/11/2026).
         // editor_emails is readable by a manager on his own records only: the others come censored (["C"]).
         // The interface lists his records only. The curator (owner) reads every editor_emails: all records.
-        if ((t === "Infrastructures" || t === "Equipment") && d.editor_emails && d.editor_emails.some(isCensored))
-          d = keepRows(d, i => !isCensored(d.editor_emails[i]));
+        if ((t === "Infrastructures" || t === "Equipment") && d.editor_emails) {
+          if (!d.editor_emails.some(isCensored)) { if (t === "Infrastructures") owner = true; }
+          else { if (t === "Infrastructures") allInfras = d; d = keepRows(d, i => !isCensored(d.editor_emails[i])); own += d.id.length; }
+        }
         S.T[t] = colsToRows(t, d);
       } catch (e) { S.T[t] = []; }
     }
+    // Communication team member: an editor with no infrastructure nor equipment of his own.
+    S.role = owner ? "owner" : allInfras && !own ? "comm" : "manager";
+    if (S.role === "comm") S.T.Infrastructures = colsToRows("Infrastructures", allInfras);
+    document.body.classList.toggle("comm", S.role === "comm");
+    const h2 = $("#side-title"); if (h2) h2.textContent = S.role === "comm" ? "Infrastructures: public texts" : "My infrastructures";
     index();
   },
   async update(table, id, fields) {
@@ -641,7 +661,7 @@ function picker(target, exclude, onPick, onMissing) {
   return wrap;
 }
 function editor(table, rec, col) {
-  const type = colType(table, col), b = baseType(type), ro = READONLY[table] && READONLY[table].has(col) || ((S.META[table] || {})[col] || {}).isFormula;
+  const type = colType(table, col), b = baseType(type), ro = isRO(table, col);
   const v = valueOf(table, rec, col), set = nv => setValue(table, rec, col, nv);
   const id = "f-" + table + "-" + rec.id + "-" + col;
   if (ro) {
@@ -764,16 +784,17 @@ function refreshVal(table, rec) { const old = document.querySelector(`[data-val=
 function refreshPub(table, rec) { const old = document.querySelector(`[data-pub="${table}-${rec.id}"]`); if (old) old.replaceWith(pubCard(table, rec)); }
 function form(table, rec) {
   const out = h("div", {});
-  const pub = pubCard(table, rec); if (pub) out.append(pub);
-  const val = valCard(table, rec); if (val) out.append(val);
-  out.append(h("div", { class: "todo", "data-t": table, "data-id": rec.id }));
-  const secs = LAYOUT[table].map(s => Object.assign({}, s, { fields: s.fields.filter(c => hasCol(table, c)) })).filter(s => s.fields.length);
+  const comm = S.role === "comm";
+  const pub = comm ? null : pubCard(table, rec); if (pub) out.append(pub);
+  const val = comm ? null : valCard(table, rec); if (val) out.append(val);
+  if (!comm) out.append(h("div", { class: "todo", "data-t": table, "data-id": rec.id }));
+  const secs = (comm && table === "Infrastructures" ? COMM_LAYOUT : LAYOUT[table]).map(s => Object.assign({}, s, { fields: s.fields.filter(c => hasCol(table, c)) })).filter(s => s.fields.length);
   const todoFields = new Set(todoItems(table, rec).filter(i => !i.curator).flatMap(i => i.fields));
   out.append(h("nav", { class: "jump", "aria-label": "Sections" }, secs.map(s => h("button", { type: "button", onclick: () => document.getElementById("sec-" + table + "-" + s.id).scrollIntoView({ behavior: "smooth" }) },
     s.title, s.fields.some(c => todoFields.has(c)) ? h("span", { class: "dot", title: "Something to do here" }) : null))));
   for (const s of secs) out.append(h("section", { class: "sec", id: "sec-" + table + "-" + s.id }, h("h2", {}, s.title), s.sub ? h("p", { class: "sub" }, s.sub) : null,
     h("div", { class: "grid" }, s.fields.map(c => field(table, rec, c)))));
-  setTimeout(() => renderTodo(table, rec));
+  if (!comm) setTimeout(() => renderTodo(table, rec));
   return out;
 }
 
@@ -793,6 +814,10 @@ function renderSide() {
       h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, (e.infrastructures || []).length ? "in " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") : (e.type || "no infrastructure"),
         h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null, isValidated("Equipment", e) ? valPill() : null))); }
   if (!infras.length) { L.append(h("p", { class: "empty", style: "padding:10px" }, solo.length ? "No infrastructure under your responsibility." : "Nothing is attached to you yet. Ask the database team to give you a role (Manager, Director…) on your infrastructure or equipment.")); return; }
+  if (S.role === "comm") { for (const r of infras) { const done = !!String(r.public_description || "").trim(), fr = !!String(r.public_description_fr || "").trim();
+    L.append(h("button", { class: "infra-item" + (r.id === S.infraId ? " sel" : ""), onclick: () => selectInfra(r.id) },
+      h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (done && fr ? " zero" : ""), title: "Public text in English / French" }, (done ? "EN" : "EN to write") + " · " + (fr ? "FR" : "FR to write")), isValidated("Infrastructures", r) ? valPill() : null))); }
+    return; }
   for (const r of infras) { const n = openTodo("Infrastructures", r) + equipOf(r.id).reduce((a, e) => a + openTodo("Equipment", e), 0);
     L.append(h("button", { class: "infra-item" + (r.id === S.infraId ? " sel" : ""), onclick: () => selectInfra(r.id) },
       h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Infrastructures", "visibility") && r.visibility !== "External" ? visPill(r.visibility) : null, isValidated("Infrastructures", r) ? valPill() : null))); }
@@ -823,6 +848,7 @@ function renderMain() {
     h("div", { class: "meta" }, inf.status ? h("span", { class: "pill" }, inf.status) : null, hasCol("Infrastructures", "visibility") ? visPill(inf.visibility) : null, isValidated("Infrastructures", inf) ? valPill() : null,
       h("span", {}, inf.last_verification ? "Last confirmed " + fmtDate(inf.last_verification) : "Never confirmed"),
       inf.last_updated ? h("span", {}, "· changed " + fmtDT(inf.last_updated) + (inf.last_updated_by ? " by " + inf.last_updated_by : "")) : null)));
+  if (S.role === "comm") { V.append(form("Infrastructures", inf)); return; }
   const tabs = [["infra", "Infrastructure", openTodo("Infrastructures", inf)], ["equip", "Equipment (" + eq.length + ")", eqTodo], ["people", "Contacts and partners", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
   V.append(h("div", { class: "tabs", role: "tablist" }, tabs.map(([k, t, n]) => h("button", { class: S.tab === k ? "sel" : "", role: "tab", onclick: () => setTab(k) }, t, n ? h("span", { class: "badge", style: "margin-left:6px" }, n) : null))));
   if (S.tab === "infra") V.append(form("Infrastructures", inf));
@@ -936,7 +962,7 @@ async function save() {
       const cur = await Data.current(t, id), orig = S.byId[t].get(id);
       if (cur && orig && cur.last_updated && orig.last_updated && Math.abs(cur.last_updated - orig.last_updated) > 1000 &&
           !await ask("Changed by someone else", "“" + label(t, id) + "” was changed by " + (cur.last_updated_by || "someone else") + " since you opened it. Save your changes anyway? Only the fields you changed are written.", "Save anyway")) continue;
-      const NOT_CONTENT = new Set(["content_validated", "visibility", "last_verification", "public_description"]);
+      const NOT_CONTENT = new Set(["content_validated", "visibility", "last_verification", "public_description", "public_description_fr"]);
       if (orig && orig.content_validated && !("content_validated" in d) && Object.keys(d).some(k => !NOT_CONTENT.has(k)) && hasCol(t, "content_validated") &&
           !await ask("This record was validated", "“" + label(t, id) + "” was validated as ready for publication. Your changes modify its content: keep it validated, or put it back in progress for a new review?", "Keep it validated", "Back in progress"))
         d.content_validated = false;
