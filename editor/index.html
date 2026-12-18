@@ -261,7 +261,7 @@ const SUBLABEL = { Research_Units: "name", ERC_Domains: "label", Organisations: 
 const LAYOUT = {
   Infrastructures: [
     { id: "identity", title: "Identity", fields: ["name", "acronym", "type", "status", "established_year"] },
-    { id: "description", title: "Description", sub: "Public text of the catalogue: written for a reader outside the field.", fields: ["description", "keywords", "erc_domains"] },
+    { id: "description", title: "Description", sub: "Public text of the catalogue: written for a reader outside the field. The Communication team may adapt it to IP Paris standards (public description below).", fields: ["description", "public_description", "keywords", "erc_domains"] },
     { id: "photos", title: "Photos", sub: "Optional, 3 at most. The first one is the main picture. Only pictures that may be published; they are resized automatically.", fields: ["photos", "photo_credits"] },
     { id: "links", title: "Laboratories, sites and networks", sub: "Main element first. Missing from a list? Click “Not in the list?” to ask for it.", fields: ["research_units", "sites", "networks"] },
     { id: "access", title: "Access", fields: ["access_mode", "open_to_external", "industry_access", "pricing", "website", "reservation_url"] },
@@ -281,21 +281,22 @@ const LAYOUT = {
   ],
 };
 const READONLY = {
-  Infrastructures: new Set(["type", "size_category", "remarks", "last_updated", "last_updated_by"]),
+  Infrastructures: new Set(["type", "size_category", "remarks", "public_description", "last_updated", "last_updated_by"]),
   Equipment: new Set(["infrastructures", "size_category", "last_updated", "last_updated_by"]),
 };
 const READONLY_WHY = {
   type: "Set by the database team.", size_category: "Set by the database team from cost, area and users per year.",
-  remarks: "Notes and questions of the database team.", infrastructures: "Changed by the database team: send a request.",
+  remarks: "Notes and questions of the database team.",
+  public_description: "Written by the Communication team from your description. When filled, the catalogue and the website show it instead of your text; tell the database team if it no longer matches.", infrastructures: "Changed by the database team: send a request.",
 };
 const REQUIRED = new Set(["name", "status"]);
-const LONG = new Set(["description", "access_mode", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "pricing"]);
-const WIDE = new Set(["photos", "photo_credits", "description", "keywords", "erc_domains", "research_units", "sites", "networks", "access_mode",
+const LONG = new Set(["description", "public_description", "access_mode", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "pricing"]);
+const WIDE = new Set(["photos", "photo_credits", "description", "public_description", "keywords", "erc_domains", "research_units", "sites", "networks", "access_mode",
   "key_technologies", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "infrastructures", "pricing"]);
 const LABELS = {
   name: "Name", acronym: "Acronym", type: "Type", status: "Status", established_year: "Year opened", visibility: "Visibility",
   photos: "Photos", photo_credits: "Photo credits",
-  description: "Description", keywords: "Keywords", erc_domains: "ERC domains", research_units: "Laboratories",
+  description: "Description", public_description: "Public description (Communication)", keywords: "Keywords", erc_domains: "ERC domains", research_units: "Laboratories",
   sites: "Sites", networks: "Networks", access_mode: "Access conditions", open_to_external: "Open to users outside IP Paris",
   industry_access: "Access for companies", pricing: "Pricing", website: "Website", reservation_url: "Booking or access request URL",
   capex_keur: "Investment cost", opex_keur_year: "Yearly operating cost", uniqueness: "Uniqueness", key_technologies: "Key technologies",
