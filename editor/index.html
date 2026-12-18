@@ -936,7 +936,7 @@ async function save() {
       const cur = await Data.current(t, id), orig = S.byId[t].get(id);
       if (cur && orig && cur.last_updated && orig.last_updated && Math.abs(cur.last_updated - orig.last_updated) > 1000 &&
           !await ask("Changed by someone else", "“" + label(t, id) + "” was changed by " + (cur.last_updated_by || "someone else") + " since you opened it. Save your changes anyway? Only the fields you changed are written.", "Save anyway")) continue;
-      const NOT_CONTENT = new Set(["content_validated", "visibility", "last_verification"]);
+      const NOT_CONTENT = new Set(["content_validated", "visibility", "last_verification", "public_description"]);
       if (orig && orig.content_validated && !("content_validated" in d) && Object.keys(d).some(k => !NOT_CONTENT.has(k)) && hasCol(t, "content_validated") &&
           !await ask("This record was validated", "“" + label(t, id) + "” was validated as ready for publication. Your changes modify its content: keep it validated, or put it back in progress for a new review?", "Keep it validated", "Back in progress"))
         d.content_validated = false;
