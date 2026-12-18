@@ -50,8 +50,8 @@ a{color:var(--accent-ink)}
 .infra-item:hover{background:var(--surface-2)}
 .infra-item.sel{background:var(--accent-wash);border-color:var(--accent)}
 .infra-item .n{font-weight:600;display:block}
-.infra-item .s{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:2px}
-.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:600;text-align:center;line-height:18px;background:var(--yellow);color:#1D1D1B}
+.infra-item .s{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:600;text-align:center;line-height:18px;white-space:nowrap;background:var(--yellow);color:#1D1D1B}
 .badge.zero{background:var(--ok-wash);color:var(--ok)}
 .side .req-new{margin:14px 6px 0;width:calc(100% - 12px)}
 .side .help{margin:18px 6px 0;font-size:12.5px;color:var(--muted)}
@@ -121,6 +121,11 @@ main{overflow:auto;position:relative}
 .pub .switch input:checked{background:var(--ok)} .pub .switch input:checked::after{left:29px}
 .vis{display:inline-block;font-size:12px;font-weight:650;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .vis.on{background:var(--ok-wash);color:var(--ok)} .vis.off{background:var(--yellow-wash);color:var(--ink)}
+.pub.val{border-color:var(--line-2);background:var(--surface)}
+.pub.val.on{border-color:var(--accent);background:var(--accent-wash)}
+.pub.val.on .eye{color:var(--accent)}
+.pub.val .switch input:checked{background:var(--accent)}
+.vis.ok{background:var(--accent-wash);color:var(--accent-ink)}
 @media (max-width:600px){ .pub{flex-wrap:wrap} .pub .switch{width:100%} }
 .photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:720px}
 .photo{position:relative;aspect-ratio:4/3;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:var(--surface-2)}
@@ -218,6 +223,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
         <li>Never delete: set the status to <i>Decommissioned</i>.</li>
         <li>Decide whether each record is <b>public</b> (switch at the top of the record).</li>
         <li>When everything is checked, click <b>Confirm today</b>.</li>
+        <li>When the content is complete and correct, switch on <b>Validate the content</b>: the record is then ready for publication.</li>
       </ol>
     </div>
   </aside>
@@ -295,6 +301,7 @@ const WIDE = new Set(["photos", "photo_credits", "description", "public_descript
   "key_technologies", "funding", "acknowledgement_text", "visit_conditions", "notes", "remarks", "infrastructures", "pricing"]);
 const LABELS = {
   name: "Name", acronym: "Acronym", type: "Type", status: "Status", established_year: "Year opened", visibility: "Visibility",
+  content_validated: "Validated, ready for publication", content_validated_on: "Validated on",
   photos: "Photos", photo_credits: "Photo credits",
   description: "Description", public_description: "Public description (Communication)", keywords: "Keywords", erc_domains: "ERC domains", research_units: "Laboratories",
   sites: "Sites", networks: "Networks", access_mode: "Access conditions", open_to_external: "Open to users outside IP Paris",
@@ -733,10 +740,32 @@ function pubCard(table, rec) {
     EYE(on), h("div", { class: "txt" }, h("b", {}, on ? "Public" : "Not public", "visibility" in d ? h("span", { style: "font-weight:400;font-size:12.5px;color:var(--muted)" }, "  · not saved yet") : null), h("small", {}, note)),
     h("label", { class: "switch", for: id }, c, h("span", {}, on ? "Shown on the website" : "Show on the website")));
 }
+/* validation card: the people in charge of the record declare its content complete and checked ("Validated, ready for
+   publication"). Distinct from visibility, which says whether we want the record on the public website. */
+const CHECK = on => h("span", { class: "eye", "aria-hidden": "true", html: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/>' + (on ? '<path d="M7.5 12.5l3 3 6-6.5"/>' : '<path d="M8 12h8"/>') + "</svg>" });
+const valPill = () => h("span", { class: "vis ok", title: "Content validated, ready for publication" }, "✓ Validated");
+const isValidated = (table, rec) => hasCol(table, "content_validated") && !!rec.content_validated;
+function valCard(table, rec) {
+  if (!hasCol(table, "content_validated")) return null;
+  const on = !!valueOf(table, rec, "content_validated"), d = (S.draft[table] || {})[rec.id] || {}, id = "val-" + table + "-" + rec.id;
+  const c = h("input", { type: "checkbox", id, role: "switch" }); c.checked = on;
+  c.addEventListener("change", async () => {
+    const n = openTodo(table, rec);
+    if (c.checked && n && !await ask("Validate with items still to do?", n + " item(s) are still listed in “To do” for this record. Validate its content anyway?", "Validate anyway", "Not yet")) { c.checked = false; return; }
+    setValue(table, rec, "content_validated", c.checked); refreshVal(table, rec); });
+  const when = !("content_validated" in d) && rec.content_validated_on ? "Validated on " + fmtDate(rec.content_validated_on) + ": the" : "The";
+  const note = on ? when + " content has been checked by the people in charge of this record and is ready for publication. Switching it off puts the record back in progress."
+                  : "In progress. Tick it once the whole record has been reviewed and its technical content is complete and correct.";
+  return h("div", { class: "pub val" + (on ? " on" : "") + ("content_validated" in d ? " changed" : ""), "data-val": table + "-" + rec.id },
+    CHECK(on), h("div", { class: "txt" }, h("b", {}, on ? "Validated, ready for publication" : "Content not validated yet", "content_validated" in d ? h("span", { style: "font-weight:400;font-size:12.5px;color:var(--muted)" }, "  · not saved yet") : null), h("small", {}, note)),
+    h("label", { class: "switch", for: id }, c, h("span", {}, on ? "Validated" : "Validate the content")));
+}
+function refreshVal(table, rec) { const old = document.querySelector(`[data-val="${table}-${rec.id}"]`); if (old) old.replaceWith(valCard(table, rec)); }
 function refreshPub(table, rec) { const old = document.querySelector(`[data-pub="${table}-${rec.id}"]`); if (old) old.replaceWith(pubCard(table, rec)); }
 function form(table, rec) {
   const out = h("div", {});
   const pub = pubCard(table, rec); if (pub) out.append(pub);
+  const val = valCard(table, rec); if (val) out.append(val);
   out.append(h("div", { class: "todo", "data-t": table, "data-id": rec.id }));
   const secs = LAYOUT[table].map(s => Object.assign({}, s, { fields: s.fields.filter(c => hasCol(table, c)) })).filter(s => s.fields.length);
   const todoFields = new Set(todoItems(table, rec).filter(i => !i.curator).flatMap(i => i.fields));
@@ -762,11 +791,11 @@ function renderSide() {
   for (const e of solo) { const n = openTodo("Equipment", e);
     SL.append(h("button", { class: "infra-item" + (e.id === S.soloId ? " sel" : ""), onclick: () => selectSolo(e.id) },
       h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, (e.infrastructures || []).length ? "in " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") : (e.type || "no infrastructure"),
-        h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null))); }
+        h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null, isValidated("Equipment", e) ? valPill() : null))); }
   if (!infras.length) { L.append(h("p", { class: "empty", style: "padding:10px" }, solo.length ? "No infrastructure under your responsibility." : "Nothing is attached to you yet. Ask the database team to give you a role (Manager, Director…) on your infrastructure or equipment.")); return; }
   for (const r of infras) { const n = openTodo("Infrastructures", r) + equipOf(r.id).reduce((a, e) => a + openTodo("Equipment", e), 0);
     L.append(h("button", { class: "infra-item" + (r.id === S.infraId ? " sel" : ""), onclick: () => selectInfra(r.id) },
-      h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Infrastructures", "visibility") && r.visibility !== "External" ? visPill(r.visibility) : null))); }
+      h("span", { class: "n" }, r.name || "(no name)"), h("span", { class: "s" }, r.acronym || "", h("span", { class: "badge" + (n ? "" : " zero"), title: n + " item(s) to do" }, n ? n + " to do" : "done"), hasCol("Infrastructures", "visibility") && r.visibility !== "External" ? visPill(r.visibility) : null, isValidated("Infrastructures", r) ? valPill() : null))); }
 }
 /* in-page question (browser confirm() is blocked in sandboxed frames) */
 function ask(title, text, yes, no) {
@@ -791,7 +820,7 @@ function renderMain() {
   const eqTodo = eq.reduce((a, e) => a + openTodo("Equipment", e), 0);
   V.append(h("div", { class: "rec-head" },
     h("h1", {}, inf.name || "(no name)", inf.acronym && inf.acronym !== inf.name ? h("span", { style: "color:var(--muted);font-weight:400" }, "  ·  " + inf.acronym) : null),
-    h("div", { class: "meta" }, inf.status ? h("span", { class: "pill" }, inf.status) : null, hasCol("Infrastructures", "visibility") ? visPill(inf.visibility) : null,
+    h("div", { class: "meta" }, inf.status ? h("span", { class: "pill" }, inf.status) : null, hasCol("Infrastructures", "visibility") ? visPill(inf.visibility) : null, isValidated("Infrastructures", inf) ? valPill() : null,
       h("span", {}, inf.last_verification ? "Last confirmed " + fmtDate(inf.last_verification) : "Never confirmed"),
       inf.last_updated ? h("span", {}, "· changed " + fmtDT(inf.last_updated) + (inf.last_updated_by ? " by " + inf.last_updated_by : "")) : null)));
   const tabs = [["infra", "Infrastructure", openTodo("Infrastructures", inf)], ["equip", "Equipment (" + eq.length + ")", eqTodo], ["people", "Contacts and partners", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
@@ -808,7 +837,7 @@ function equipView(inf, eq) {
   const draw = () => { items.innerHTML = ""; for (const e of eq.filter(e => !q || (e.name + " " + (e.model || "") + " " + (e.manufacturer || "")).toLowerCase().includes(S.eqFilter.toLowerCase()))) {
     const n = openTodo("Equipment", e), shared = (e.infrastructures || []).length > 1;
     items.append(h("button", { class: "eq-item" + (e.id === S.equipId ? " sel" : "") + (e.status === "Decommissioned" ? " off" : ""), onclick: async () => { if (e.id === S.equipId) return; if (!await guardUnsaved()) return; S.equipId = e.id; renderMain(); } },
-      h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, e.type || "", shared ? h("span", { class: "pill", title: "Also listed by another infrastructure" }, "shared") : null, hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null, n ? h("span", { class: "badge" }, n) : null))); } };
+      h("span", { class: "n" }, e.name || "(no name)"), h("span", { class: "s" }, e.type || "", shared ? h("span", { class: "pill", title: "Also listed by another infrastructure" }, "shared") : null, hasCol("Equipment", "visibility") && e.visibility !== "External" ? visPill(e.visibility) : null, isValidated("Equipment", e) ? valPill() : null, n ? h("span", { class: "badge" }, n) : null))); } };
   const search = h("input", { type: "text", placeholder: "Filter " + eq.length + " equipment…", value: S.eqFilter }); search.addEventListener("input", () => { S.eqFilter = search.value; draw(); });
   draw();
   const e = S.byId.Equipment.get(S.equipId);
@@ -854,7 +883,7 @@ function soloView(V, e) {
   const where = (e.infrastructures || []).length ? "Part of " + e.infrastructures.map(x => label("Infrastructures", x)).join(", ") + ", managed by others: you edit this equipment only."
     : "Attached to no infrastructure.";
   V.append(h("div", { class: "rec-head" }, h("h1", {}, e.name || "(no name)", e.acronym && e.acronym !== e.name ? h("span", { style: "color:var(--muted);font-weight:400" }, "  ·  " + e.acronym) : null),
-    h("div", { class: "meta" }, e.status ? h("span", { class: "pill" }, e.status) : null, hasCol("Equipment", "visibility") ? visPill(e.visibility) : null,
+    h("div", { class: "meta" }, e.status ? h("span", { class: "pill" }, e.status) : null, hasCol("Equipment", "visibility") ? visPill(e.visibility) : null, isValidated("Equipment", e) ? valPill() : null,
       h("span", {}, e.last_verification ? "Last confirmed " + fmtDate(e.last_verification) : "Never confirmed"), h("span", {}, "· " + where))));
   if (!["equip", "people", "req"].includes(S.tab)) S.tab = "equip";
   const tabs = [["equip", "Equipment", openTodo("Equipment", e)], ["people", "Contacts", 0], ["req", "Requests" + (reqs.length ? " (" + reqs.length + ")" : ""), open]];
@@ -907,6 +936,10 @@ async function save() {
       const cur = await Data.current(t, id), orig = S.byId[t].get(id);
       if (cur && orig && cur.last_updated && orig.last_updated && Math.abs(cur.last_updated - orig.last_updated) > 1000 &&
           !await ask("Changed by someone else", "“" + label(t, id) + "” was changed by " + (cur.last_updated_by || "someone else") + " since you opened it. Save your changes anyway? Only the fields you changed are written.", "Save anyway")) continue;
+      const NOT_CONTENT = new Set(["content_validated", "visibility", "last_verification", "public_description"]);
+      if (orig && orig.content_validated && !("content_validated" in d) && Object.keys(d).some(k => !NOT_CONTENT.has(k)) && hasCol(t, "content_validated") &&
+          !await ask("This record was validated", "“" + label(t, id) + "” was validated as ready for publication. Your changes modify its content: keep it validated, or put it back in progress for a new review?", "Keep it validated", "Back in progress"))
+        d.content_validated = false;
       await Data.update(t, id, d); delete S.draft[t][id];
     }
     toast("Saved."); await reload();
